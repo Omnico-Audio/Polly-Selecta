@@ -3,137 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polly Selecta prototype</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Polly Selecta 0.2 prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a lab instrument for rhythm: precise, calm, a little nocturnal
-   IDEA: an oscilloscope bench: lanes are traces, realignment is the trigger point
-   PICTURE: the live grid/circle display is the page; everything else is the instrument's controls
-   COLOUR and TYPE: Oscilloscope palette (phosphor green, cyan, lime, amber on #0B0F0D); Inter + JetBrains Mono for readouts
-   LAYOUT: header strip, forecast bar, lanes + display, tabbed parameter panel below (Pullup Selecta hybrid) */
-:root{color-scheme:dark;--bg:#0B0F0D;--panel:#111814;--panel2:#16201b;--off:#1D2A24;--ring:#2A3D34;--ink:#D8F5E6;--mute:#6F9484;
---rhythm:#3CF08F;--meter:#3CD9F0;--tempo:#B6F03C;--sync:#F0D23C;--base:#D8F5E6;--row:36px}
+/* Selecta family look (Matrix Pastel), per the Selecta sequencer family development brief.
+   Shared: tokens, monospaced type, bracketed controls, top row / preset row / status line / grid / key + panel toggles / macros / kit.
+   Polly Selecta's own: phosphor accent, the realignment colour, tuplet brackets, cycle-start ticks, the circle view and the forecast. */
+:root{color-scheme:dark;--bg:#070807;--panel:#0D0E0B;--ink:#E8E6DA;--ink2:#BDBBAF;--mute:#6A6B60;--faint:#1A1B17;--beat:#34362E;--track:#171814;
+--acc:#8FE08A;--sync:#F2D27A;--warn:#F09A86;--lw:330px;--row:40px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;position:relative;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
-button,select,input{font:inherit;color:var(--ink)}
-button{background:var(--panel2);border:1px solid var(--ring);border-radius:7px;padding:6px 11px;cursor:pointer;min-height:34px}
-button:hover{border-color:var(--mute)}button.on{border-color:var(--rhythm);color:var(--rhythm)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--meter);outline-offset:1px}
-select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--ring);border-radius:7px;padding:6px 8px;min-height:34px}
-input[type=number]{width:84px}input[type=text]{width:130px}
-input[type=range]{accent-color:var(--rhythm);width:150px}
-.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--ring)}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.brand b{font-weight:600;font-size:16px;letter-spacing:.02em}.brand small{color:var(--mute);display:block;font-size:12px}
-.grp{display:flex;align-items:center;gap:6px}
-#play{min-width:78px}#preset{max-width:220px}
-.fc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--ring)}
-.fc .big{font-size:18px;font-weight:500}.fc .big em{font-style:normal;color:var(--sync)}
-.fc .sub{color:var(--mute)}
-.fc .grp{margin-left:auto}
-.fc.flash{box-shadow:inset 0 0 0 2px var(--sync)}
-main.stage{display:grid;grid-template-columns:410px minmax(0,1fr);border-bottom:1px solid var(--ring)}
-.lanes{border-right:1px solid var(--ring);padding-top:24px}.lane .nm{font-size:14px}
-.lane{display:grid;grid-template-columns:10px minmax(0,1fr) 92px 92px auto;align-items:center;gap:6px;height:var(--row);padding:0 8px 0 10px;cursor:pointer;border-left:2px solid transparent}
-.lane:hover{background:var(--panel)}
-.lane.sel{background:var(--panel2);border-left-color:var(--ink)}
-.lane.empty .nm{color:var(--mute)}
-.lane.drop{outline:1px dashed var(--sync)}
-.dot{width:9px;height:9px;border-radius:50%}
-.nmw{display:flex;flex-direction:column;min-width:0;line-height:1.15}
-.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-.ph{color:var(--mute);font-size:10px;white-space:nowrap;overflow:hidden}
-.rsel{min-height:26px;height:26px;padding:0 4px;font-size:12px;border-radius:5px;width:92px}
-#presetBtn{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pb{position:absolute;left:16px;right:16px;top:58px;z-index:20;background:var(--panel);border:1px solid var(--mute);border-radius:10px;padding:10px;max-width:980px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
-.pbtop{display:flex;gap:8px;margin-bottom:8px}.pbtop input{flex:1;width:auto}
-.pbcols{display:grid;grid-template-columns:150px 210px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;height:min(62vh,560px)}
-.pbc{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--ring);padding-right:6px}.pbl{border:0}
-.pbc button{flex:none;text-align:left;border:0;background:none;padding:7px 9px;min-height:32px;border-radius:6px;display:flex;justify-content:space-between;gap:8px}
-.pbc button:hover{background:var(--panel2)}.pbc button.on{background:var(--panel2);color:var(--rhythm)}
-.pbc button span{color:var(--mute);font-size:12px}
-.pbl button{flex-direction:column;align-items:flex-start;gap:2px}.pbl button b{font-weight:500}.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
-.pbh{color:var(--mute);padding:8px}
-.tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}.tag{font-size:12px;border:1px solid var(--ring);border-radius:4px;padding:2px 7px;color:var(--mute)}
-.notes .src a{color:var(--meter)}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:6px 2px;min-height:32px;font-size:12px;color:var(--mute);cursor:pointer;white-space:nowrap}
+button:hover{color:var(--ink)}button.hi{color:var(--ink)}button.on{color:var(--acc)}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+select{background:none;border:0;color:var(--ink);font-size:12px;padding:4px 2px;min-height:30px;appearance:none;-webkit-appearance:none;cursor:pointer}
+select option,select optgroup{background:var(--bg);color:var(--ink)}
+input[type=number],input[type=text]{background:none;border:0;border-bottom:1px solid var(--beat);padding:2px 0;color:var(--ink)}
+input[type=number]{width:6ch;-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button{display:none}
+input[type=text]{width:16ch}
+input[type=checkbox]{accent-color:var(--acc)}
+.wrap{position:relative;max-width:1280px;margin:0 auto;padding:22px 34px 40px}
+.sp{flex:1}
+.lab{font-size:11px;letter-spacing:.08em;color:var(--mute)}
+.mono{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.ms{display:flex;gap:2px}
-.ms button{min-height:20px;padding:0 5px;font-size:11px;border-radius:4px;line-height:18px}
-.ms button.on.m{color:#ff8a7a;border-color:#ff8a7a}.ms button.on.s{color:var(--sync);border-color:var(--sync)}
-.fig{position:relative;min-height:calc(var(--row)*8 + 34px)}
-.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.panel{padding:0 16px 20px}
-.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--ring);margin-bottom:14px}
-.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--mute)}
-.tabs button.on{color:var(--ink);border-bottom-color:var(--rhythm)}
-.ptitle{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.ptitle h2{font-size:16px;font-weight:600;margin:0}.ptitle span{color:var(--mute)}
-.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 24px}
-.ctl{display:flex;flex-direction:column;gap:5px}
-.ctl label{color:var(--mute);font-size:12px}
-.ctl .line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.ctl .help{color:var(--mute);font-size:12px;max-width:46ch}
-.steps{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
-.steps button{width:34px;height:34px;min-height:34px;padding:0;border-radius:5px;background:var(--off);border-color:var(--off);font-size:10px;color:var(--mute);position:relative}
-.steps button.v1{background:color-mix(in srgb,var(--c) 70%,var(--bg))}.steps button.v2{background:var(--c);color:var(--bg)}
-.steps button.g{border-color:var(--mute)}
-.steps button.pick{outline:2px solid var(--ink);outline-offset:1px}
+/* 1-2. top row and preset row */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:32px}
+.brand{font-weight:700;font-size:15px}
+.ver{font-size:11px;color:var(--mute)}
+#bpm{font-size:22px;font-weight:500;width:3.4ch;border:0}
+#play{color:var(--ink)}#play.on{color:var(--acc)}
+#win{color:var(--mute)}#win:hover{color:var(--ink)}
+#presetBtn{color:var(--ink);font-size:13px;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+#family{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 200px}
+#write.on{color:var(--sync)}
+
+/* 3. status line */
+#fc{font-size:11px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 18px;margin:8px 0 6px;min-height:17px}
+#fc b{color:var(--ink);font-weight:500}
+#fc em{font-style:normal;color:var(--sync)}
+#fc.flash #fcFull b{color:var(--sync)}
+#toast{color:var(--ink2)}
+
+/* 4. grid */
+.grid{position:relative;display:grid;grid-template-columns:var(--lw) minmax(0,1fr);margin-top:4px}
+.lanes{padding-top:24px}
+.lane{display:flex;align-items:center;gap:7px;height:var(--row);padding-right:12px;cursor:pointer}
+.lane.sel{background:var(--panel)}
+.lane.drop{outline:1px dashed var(--acc);outline-offset:-1px}
+.mk{width:6px;height:6px;background:var(--c);flex:none}
+.lane.empty .mk{opacity:.35}
+.nmw{display:flex;flex-direction:column;flex:1;line-height:1.2;overflow:hidden}
+.nm{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane.sel .nm{color:var(--ink);font-weight:500}
+.lane.empty .nm{color:var(--mute)}
+.ph{font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsel{font-size:11px;color:var(--mute);min-height:26px;padding:2px 0;flex:none}
+.rsel:hover{color:var(--ink)}
+.rsel.clk{width:84px;color:var(--ink2)}.rsel.pat{width:32px}
+.lb{display:flex;flex:none}
+.lb button{padding:4px 2px;min-height:26px;font-size:11px;min-width:14px;text-align:center}
+.lb button.on.m{color:var(--warn)}.lb button.on.s{color:var(--sync)}.lb button.on.l{color:var(--acc)}
+.fig{position:relative;height:calc(24px + var(--row) * 8 + 6px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* 5. key and panel toggles */
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;margin-top:10px}
+.legend{font-size:11px;color:var(--mute)}
+#tabs{display:flex;flex-wrap:wrap;gap:0 10px}
+#tabs button{font-size:12px}
+#tabs button.on{color:var(--acc)}
+
+/* product section: realignment */
+.real{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.real .hint{font-size:11px;color:var(--mute);flex:1 1 280px}
+.real label{font-size:11px;color:var(--mute)}
+#cvBar{width:5ch;font-size:13px}
+
+/* 6. macros: the selected lane's or step's settings */
+.panel{margin-top:22px;border-top:1px solid var(--faint);padding-top:20px}
+.ptitle{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 16px}
+.ptitle h2{font-size:13px;font-weight:700;margin:0;letter-spacing:.02em}
+.ptitle span{font-size:11px;color:var(--mute)}
+.ptitle .mk{display:inline-block;margin-right:4px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px 28px}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl>label{font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.ctl .line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ctl .help{font-size:11px;color:var(--mute);max-width:46ch}
+.ctl .line label{display:flex;gap:6px;align-items:center;color:var(--ink2);font-size:12px}
+.mac{display:flex;flex-direction:column;gap:8px}
+.mac .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mac .hd label{font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.mac .v{font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0;cursor:ew-resize;touch-action:pan-y;--a:0%;--b:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,transparent var(--a),var(--acc) var(--a),var(--acc) var(--b),transparent var(--b)),var(--track)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,transparent var(--a),var(--acc) var(--a),var(--acc) var(--b),transparent var(--b)),var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:14px;margin-top:-4px;background:var(--ink);border:0}
+input[type=range]::-moz-range-thumb{width:2px;height:14px;background:var(--ink);border:0;border-radius:0}
+input[type=range]:active::-webkit-slider-thumb{background:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:0 10px}
+.chips button{padding:4px 0;min-height:28px}
+.steps{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:18px}
+.steps button{width:30px;height:30px;min-height:30px;padding:0;background:var(--faint);font-size:10px;color:var(--mute);position:relative}
+.steps button.v1{background:color-mix(in srgb,var(--c) 55%,var(--bg));color:var(--bg)}.steps button.v2{background:var(--c);color:var(--bg)}
+.steps button.g{box-shadow:inset 0 -2px 0 var(--ink2)}
+.steps button.pick{outline:1px solid var(--ink);outline-offset:1px}
 .steps button .sub{position:absolute;right:2px;top:1px;font-size:9px}
-.steps button.cur{box-shadow:0 0 0 2px var(--sync)}
-.steps button.cov{opacity:.3;border-style:dashed;border-color:var(--ring)}
-.steps button .nud{position:absolute;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--sync)}
-.notes{max-width:76ch}.notes p{margin:0 0 10px}.notes b{color:var(--meter);font-weight:500}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{min-height:30px;padding:3px 9px;font-size:13px}
-footer{padding:10px 16px 26px;color:var(--mute);font-size:12px}
-kbd{border:1px solid var(--ring);border-radius:4px;padding:0 4px;font-size:11px}
-@media(max-width:900px){main.stage{grid-template-columns:330px minmax(0,1fr)}.lane{grid-template-columns:10px minmax(0,1fr) 78px 78px auto}.rsel{width:78px}}
-@media(max-width:760px){main.stage{grid-template-columns:150px minmax(0,1fr)}.lane{grid-template-columns:8px minmax(0,1fr) auto}.lane .ph,.lane .rsel{display:none}.fc .grp{margin-left:0}.pbcols{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:72vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
-@media(prefers-reduced-motion:reduce){.fc.flash{box-shadow:none}}
-.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.steps button.cur{box-shadow:0 0 0 1px var(--acc)}
+.steps button.cov{opacity:.3;background:transparent;outline:1px dashed var(--beat);outline-offset:-1px}
+.steps button .nud{position:absolute;bottom:2px;width:3px;height:3px;margin-left:-1.5px;background:var(--ink)}
+.notes{max-width:78ch}.notes p{margin:0 0 10px;color:var(--ink2)}.notes b{color:var(--ink);font-weight:500}
+.notes .src a{color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 14px;font-size:11px;color:var(--mute)}
+.tags span::before{content:'· ';color:var(--beat)}.tags span:first-child::before{content:''}
+
+/* 7. kit */
+.kit{margin-top:30px;border-top:1px solid var(--faint);padding-top:18px}
+.khead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+#drop{border:1px dashed var(--beat);padding:14px 16px;margin-top:10px;cursor:pointer;font-size:12px;color:var(--mute)}
+#drop b{color:var(--ink);font-weight:500}
+#drop.over,#drop:focus-visible{border-color:var(--acc);outline:0}
+#kitsum{font-size:11px;color:var(--mute);margin:10px 0}
+.krows{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 28px}
+.krow{display:flex;align-items:center;gap:9px;min-height:36px}
+.krow .nm{width:92px;flex:none;font-size:12px}
+.krow select{flex:1;font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
+.krow button{font-size:11px;min-height:28px}
+
+footer{margin-top:26px;font-size:11px;color:var(--mute);max-width:110ch}
+kbd{font:inherit;color:var(--ink2)}
+
+/* preset browser and dialog */
+.pb{position:absolute;left:34px;right:34px;top:92px;z-index:20;background:var(--panel);border:1px solid var(--beat);padding:10px 12px;max-width:1000px;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.pbtop{display:flex;gap:12px;align-items:center;margin-bottom:8px}.pbtop input{flex:1;width:auto;font-size:13px}
+.pbcols{display:grid;grid-template-columns:150px 220px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;height:min(62vh,560px)}
+.pbc{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:0;border-right:1px solid var(--faint);padding-right:8px}.pbl{border:0}
+.pbc button{flex:none;text-align:left;padding:6px 6px;min-height:30px;display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
+.pbc button:hover{background:var(--track);color:var(--ink)}.pbc button.on{color:var(--acc)}
+.pbc button span{color:var(--mute);font-size:11px}
+.pbl button{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.pbl button b{font-weight:500;color:var(--ink)}.pbl button.on b{color:var(--acc)}.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
+.pbh{color:var(--mute);padding:8px 6px;font-size:12px}
+.urow{display:flex;gap:4px;align-items:stretch}.urow>button:first-child{flex:1;min-width:0}.udel{flex:none;width:32px;padding:0;justify-content:center!important}.udel:hover{color:var(--warn)!important}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
-.mbox{background:var(--panel);border:1px solid var(--mute);border-radius:12px;padding:20px 22px;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,.5)}
-.mbox h2{margin:0 0 8px;font-size:18px;font-weight:600}.mbox p{margin:0 0 14px;color:var(--mute);line-height:1.45}
-.mbox label{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}.mbox label span{font-size:12px;color:var(--mute)}.mbox label input{width:100%}
-.mbtns{display:flex;justify-content:flex-end;gap:8px}
-button.primary{background:var(--rhythm);color:var(--bg);border-color:var(--rhythm);font-weight:600}
-button.primary.danger{background:#ff8a7a;border-color:#ff8a7a}
-#write.on{border-color:var(--sync);color:var(--sync)}
-.urow{display:flex;gap:4px;align-items:stretch}.urow>button:first-child{flex:1;min-width:0}.udel{flex:none;width:36px;padding:0;color:var(--mute)}.udel:hover{color:#ff8a7a;border-color:#ff8a7a}
+.mbox{background:var(--panel);border:1px solid var(--beat);padding:20px 22px;width:min(460px,100%);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.mbox h2{margin:0 0 8px;font-size:14px;font-weight:700}.mbox p{margin:0 0 16px;color:var(--ink2);font-size:12px;line-height:1.5}
+.mbox label{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}.mbox label span{font-size:11px;color:var(--mute);letter-spacing:.08em}.mbox label input{width:100%;font-size:13px}
+.mbtns{display:flex;justify-content:flex-end;gap:16px}
+button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
+
+@media(max-width:760px){.wrap{padding:16px}.pb{left:16px;right:16px}:root{--lw:150px}.lane{gap:5px;padding-right:6px}.rsel,.ph,.lb button[data-a=prev],.lb button[data-a=next],.lb button[data-a=lock]{display:none}.pbcols{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:72vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand"><svg id="logo" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"></svg><div><b>Polly Selecta</b><small>Phase 0 browser prototype</small></div></div>
-  <div class="grp"><button id="prev" aria-label="Previous preset">‹</button><button id="presetBtn" aria-haspopup="true" aria-expanded="false"><span id="presetName">Presets</span> ▾</button><button id="next" aria-label="Next preset">›</button><button id="write" title="Save your changes to this user preset (Ctrl+S)">Write</button><button id="copy" title="Copy this preset into User so you can change it">Copy</button></div>
-  <div class="grp"><button id="play">Play</button><button id="restart" title="Back to bar 1">⟲ Bar 1</button><span class="mono" id="pos">1.1</span></div>
-  <div class="grp"><label for="bpm" class="sub" style="color:var(--mute)">BPM</label><input id="bpm" type="number" min="30" max="300" step="1" value="112"></div>
-  <div class="grp"><button id="vGrid" class="on">Grid</button><button id="vCircle">Circle</button><select id="win" aria-label="Bars shown"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></div>
-</header>
-<div class="pb" id="pb" hidden>
-  <div class="pbtop"><input type="text" id="pbQ" placeholder="Search presets, genres, origins" aria-label="Search presets"><button id="pbClose" aria-label="Close">✕</button></div>
-  <div class="pbcols"><div class="pbc" id="pbG"></div><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+<div class="wrap">
+  <div class="bar">
+    <span class="brand">POLLY_SELECTA</span><span class="ver">0.2</span>
+    <button id="play" aria-pressed="false" title="Play or stop (Space)">[ PLAY ]</button>
+    <input id="bpm" type="number" min="30" max="300" step="1" value="112" aria-label="Tempo" title="Host tempo in BPM. Every lane's clock is worked out from it."><span class="ver">BPM</span>
+    <span class="sp"></span>
+    <button id="restart" title="Move the playhead back to bar 1">[Bar 1]</button>
+    <button id="vGrid" class="on" title="Show the lanes as a timeline">[Grid]</button>
+    <button id="vCircle" title="Show each lane as a ring, one turn per cycle">[Circle]</button>
+    <select id="win" aria-label="Bars shown" title="How many bars the grid shows"><option value="1">[1 bar ▾]</option><option value="2" selected>[2 bars ▾]</option><option value="4">[4 bars ▾]</option><option value="8">[8 bars ▾]</option></select>
+  </div>
+  <div class="bar">
+    <button id="prev" aria-label="Previous preset" title="Previous preset (←)">[‹]</button>
+    <button id="presetBtn" aria-haspopup="true" aria-expanded="false" title="Browse presets by collection, technique, genre, origin and complexity"><span id="presetName">Presets</span> ▾</button>
+    <button id="next" aria-label="Next preset" title="Next preset (→)">[›]</button>
+    <span id="family"></span>
+    <button id="write" class="hi" title="Save your changes to this user preset (Ctrl+S). Factory presets ask to save a new one instead.">[Write]</button>
+    <button id="copy" title="Copy this preset into User so you can change it">[Copy]</button>
+  </div>
+  <div class="pb" id="pb" hidden>
+    <div class="pbtop"><input type="text" id="pbQ" placeholder="Search presets, genres, origins" aria-label="Search presets"><button id="pbClose" aria-label="Close" title="Close (Esc)">[Close]</button></div>
+    <div class="pbcols"><div class="pbc" id="pbG"></div><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+  </div>
+  <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h2 id="mTitle"></h2><p id="mText"></p>
+    <label id="mNameWrap"><span>NAME</span><input type="text" id="mName" maxlength="60" autocomplete="off"></label>
+    <div class="mbtns"><button id="mCancel">[Cancel]</button><button id="mOk" class="primary"></button></div>
+  </div></div>
+
+  <div id="fc" role="status"><span>BAR <b id="pos">1.1</b></span><span id="stepRO"></span><span>HITS <b id="hits">0</b></span><span id="fcFull">Press [ PLAY ] or Space. Arrow keys change preset.</span><span id="fcPart"></span><span id="toast"></span></div>
+
+  <section class="grid" aria-label="Lanes">
+    <div class="lanes" id="lanes"></div>
+    <div class="fig" id="fig"><canvas id="cv" aria-label="Pattern display. Click a step to toggle it, drag a hit up or down for velocity, right-click to edit the step."></canvas></div>
+  </section>
+  <div class="foot">
+    <span class="legend" id="legend">square size = velocity · dotted trail = sound length · bracket = tuplet · tick = cycle start · amber = lanes realigning</span>
+    <span class="sp"></span>
+    <nav id="tabs" aria-label="Panels"></nav>
+  </div>
+
+  <section class="real" aria-label="Realignment">
+    <span class="lab">REALIGN</span>
+    <span class="hint">Lanes with different clocks drift apart and meet again. The status line counts down to the next time they all start together.</span>
+    <button id="jump" class="hi" title="Jump to one bar before the next full realignment">[Jump to realignment]</button>
+    <label for="cvBar">CONVERGE AT BAR</label><input id="cvBar" type="number" min="1" step="1" value="9" title="Bar where every lane should start its cycle together">
+    <button id="cvGo" title="Offset each lane so they all start together at that bar">[Set flag]</button>
+    <button id="cvClear" title="Clear all lane offsets">[Clear]</button>
+  </section>
+
+  <section class="panel" aria-label="Lane settings"><div id="pane"></div></section>
+
+  <section class="kit" aria-label="Kit">
+    <div class="khead"><span class="lab">KIT</span><span class="sp"></span><button id="unlockAll" title="Let every preset choose its own sounds again">[Release all lanes]</button></div>
+    <div id="drop" tabindex="0" role="button" title="Drop one sample on a lane, or up to 8 at once to fill lanes in filename order"><b>[+] Drop samples</b> · one file, or up to 8 at once to fill lanes in filename order · WAV, AIFF, FLAC, MP3 or OGG, first 30 s · or click to choose files for the selected lane<input type="file" id="file" accept="audio/*" multiple hidden></div>
+    <div id="kitsum">Synthesised starter kit, so every preset plays before you load anything. Lanes always run kick, snare, rim, clap, hat, low perc, high perc, bell; a sample you load stays in its lane when you change preset.</div>
+    <div class="krows" id="krows"></div>
+  </section>
+
+  <footer>Click a step to toggle it, <kbd>Shift</kbd>-click to accent, drag a hit up or down for velocity (<kbd>Shift</kbd> for fine), right-click a step for tuplets, nesting, nudge and probability. Double-click a slider to reset it. <kbd>Space</kbd> plays and stops, <kbd>←</kbd> <kbd>→</kbd> change preset, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Ctrl</kbd>+<kbd>S</kbd> writes. Sounds are synthesised placeholders until you load samples.</footer>
 </div>
-<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-  <h2 id="mTitle"></h2><p id="mText"></p>
-  <label id="mNameWrap"><span>Name</span><input type="text" id="mName" maxlength="60" autocomplete="off"></label>
-  <div class="mbtns"><button id="mCancel">Cancel</button><button id="mOk" class="primary"></button></div>
-</div></div>
-<section class="fc" id="fc">
-  <div><div class="big" id="fcFull">Press Play</div><div class="sub" id="fcPart"></div><div class="sub" id="toast" role="status" style="color:var(--sync)"></div></div>
-  <div class="grp"><button id="jump" title="Jump to one bar before the next full realignment">Jump to realignment</button>
-  <label for="cvBar" style="color:var(--mute)">Converge at bar</label><input id="cvBar" type="number" min="1" step="1" value="9" style="width:70px"><button id="cvGo">Set flag</button><button id="cvClear" title="Clear all lane offsets">Clear</button></div>
-</section>
-<main class="stage">
-  <div class="lanes" id="lanes"></div>
-  <div class="fig" id="fig"><canvas id="cv"></canvas></div>
-</main>
-<section class="panel">
-  <nav class="tabs" id="tabs"></nav>
-  <div id="pane"></div>
-</section>
-<footer>Drop an audio file on a lane to load it (first 30 s are used). Click grid cells or step buttons to toggle hits, <kbd>Shift</kbd>-click to accent, right-click a step button for tuplets and probability. <kbd>Space</kbd> plays and pauses, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. Sounds are synthesized placeholders.</footer>
 <script>
 // Polly Selecta — timing engine. Plain JS, no DOM, no audio: testable in node.
 // Every lane position is computed from the host song position (in beats), never accumulated.
@@ -2284,7 +2371,10 @@ const E = PolyEngine, K = PolyKit, P = PolyPresets, LIB = PolyLibrary.library(),
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Extreme'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const COL = { rhythm: '#3CF08F', meter: '#3CD9F0', tempo: '#B6F03C', base: '#D8F5E6', sync: '#F0D23C', off: '#1D2A24', ring: '#2A3D34', ink: '#D8F5E6', mute: '#6F9484', bg: '#0B0F0D', panel: '#111814' };
+// Selecta family tokens (Matrix Pastel) plus Polly Selecta's accent and realignment colour.
+const COL = { acc: '#8FE08A', sync: '#F2D27A', ink: '#E8E6DA', ink2: '#BDBBAF', mute: '#6A6B60', faint: '#1A1B17', beat: '#34362E', track: '#171814', bg: '#070807', panel: '#0D0E0B', off: '#1A1B17', ring: '#34362E' };
+/** One colour per lane in lane order, the family's Bank A row colours, so a kick looks the same in every Selecta. */
+const ROWC = ['#F09A86', '#EBB487', '#D9C27A', '#B7C784', '#93D8CA', '#93B6DD', '#AECDA4', '#DDA7B8'];
 const CONCEPT_NAME = { rhythm: 'Polyrhythm', meter: 'Polymeter', tempo: 'Polytempo', base: 'Plain bar' };
 
 // ---------- state ----------
@@ -2304,7 +2394,7 @@ function save() { try { localStorage.setItem('polyrmt2', JSON.stringify({ lanes:
 function load() { try { return JSON.parse(localStorage.getItem('polyrmt2') || 'null'); } catch (e) { return null; } }
 
 function concept(l) { return E.conceptOf(l, S.bpm); }
-function colorOf(l) { return COL[concept(l)]; }
+function colorOf(l) { const i = S.lanes.indexOf(l); return ROWC[i >= 0 ? i % ROWC.length : 0]; }
 
 // ---------- audio ----------
 let ac = null, master = null;
@@ -2377,9 +2467,9 @@ setInterval(tick, 25);
 
 function play() {
   ensureAudio(); ac.resume();
-  if (T.playing) { S.pos = nowBeat(); T.playing = false; $('play').textContent = 'Play'; $('play').classList.remove('on'); return; }
+  if (T.playing) { S.pos = nowBeat(); T.playing = false; $('play').classList.remove('on'); $('play').setAttribute('aria-pressed', 'false'); return; }
   T.playing = true; T.b0 = S.pos; T.t0 = ac.currentTime + 0.06; T.sched = S.pos;
-  $('play').textContent = 'Pause'; $('play').classList.add('on'); forecastDirty = true;
+  $('play').classList.add('on'); $('play').setAttribute('aria-pressed', 'true'); forecastDirty = true;
 }
 function seek(b) {
   S.pos = Math.max(0, b);
@@ -2419,7 +2509,14 @@ function uniqueName(name, exceptId) {
 function lanesForSave() {
   return JSON.parse(JSON.stringify(S.lanes)).map((l, i) => { if (l.sound >= BASE_SOUNDS) l.sound = P.SND[P.SLOTS[i][1]]; return l; });
 }
-function showName() { const pr = LIB[S.preset]; if (!pr) return; $('presetName').textContent = pr.name + (S.dirty ? ' •' : ''); $('write').classList.toggle('on', !!S.dirty); }
+function showName() {
+  const pr = LIB[S.preset]; if (!pr) return;
+  $('presetName').textContent = pr.name + (S.dirty ? ' *' : '');
+  $('write').classList.toggle('on', !!S.dirty);
+  const tg = pr.tags || {};
+  $('family').textContent = [...(tg.tech || []).slice(0, 2), ...(tg.genre || []).slice(0, 1), ...(tg.origin || []).slice(0, 1)].join(' · ');
+  $('family').title = $('family').textContent;
+}
 
 function loadPreset(i, keepTab) {
   S.preset = (i + LIB.length) % LIB.length;
@@ -2459,17 +2556,17 @@ function updateForecast(now) {
     }
   }
   const n = fc.lanes.length;
-  if (n < 2) { $('fcFull').innerHTML = 'Add hits to two or more lanes to see when they realign'; $('fcPart').textContent = ''; return; }
-  if (fc.full == null) $('fcFull').innerHTML = `${n} lanes: <em>no full realignment</em> within 10,000 bars`;
+  if (n < 2) { $('fcFull').innerHTML = 'REALIGN <b>–</b> add hits to two or more lanes to see when they meet'; $('fcPart').textContent = ''; return; }
+  if (fc.full == null) $('fcFull').innerHTML = `REALIGN <b>${n} lanes</b>: no full realignment within 10,000 bars`;
   else {
     const left = fc.full - now, b = bars(left), at = Math.floor(fc.full / 4) + 1 + (fc.full % 4 ? '.' + (Math.floor(fc.full % 4) + 1) : '');
     const per = fc.period == null ? (fc.after != null ? `then again at bar ${barLabel(fc.after)}` : 'then not again within 10,000 bars') : Math.abs(fc.period - 4) < 1e-6 ? 'they share every bar line' : `every ${+(fc.period / 4).toFixed(2)} bars (${fmtTime(fc.period)})`;
-    $('fcFull').innerHTML = `${n} lanes realign at bar <em>${at}</em>, in ${b < 10 ? b.toFixed(1) : Math.ceil(b)} bars · ${per}`;
+    $('fcFull').innerHTML = `REALIGN ${n} lanes at bar <b>${at}</b>, in <b>${b < 10 ? b.toFixed(1) : Math.ceil(b)}</b> bars · ${per}`;
   }
   if (fc.partial) {
     const names = fc.partial.lanes.map(i => S.lanes[i].name).slice(0, 4).join(' + ') + (fc.partial.lanes.length > 4 ? ' …' : '');
-    $('fcPart').textContent = `Next partial: ${names} at bar ${barLabel(fc.partial.b)} (in ${bars(fc.partial.b - now).toFixed(1)} bars)`;
-  } else $('fcPart').textContent = fc.full != null ? 'No partial realignment before then' : '';
+    $('fcPart').innerHTML = `PARTIAL ${esc(names)} at bar <b>${barLabel(fc.partial.b)}</b>`;
+  } else $('fcPart').textContent = fc.full != null ? 'PARTIAL none before then' : '';
 }
 
 // ---------- lanes list ----------
@@ -2484,7 +2581,7 @@ function phaseInfo(l, now) {
 }
 // ---------- row menus: the lane's clock and a pattern ----------
 function clockLabel(l) {
-  let t = l.spanSec > 0 ? `${l.len} in ${+l.spanSec.toFixed(1)}s` : l.mode === 'span' ? `${l.len} in ${+l.spanBeats.toFixed(2)} bt` : `${l.len} × ${({ 1: 'qtr', 2: '8th', 3: '8th trip', 4: '16th', 5: 'quint', 6: '16th trip', 7: 'sept', 8: '32nd' })[l.div] || '1/' + l.div}`;
+  let t = l.spanSec > 0 ? `${l.len} in ${+l.spanSec.toFixed(1)}s` : l.mode === 'span' ? `${l.len} in ${+l.spanBeats.toFixed(2)}bt` : `${l.len}×${({ 1: '1/4', 2: '1/8', 3: '1/8t', 4: '1/16', 5: '1/16q', 6: '1/16t', 7: '1/16s', 8: '1/32' })[l.div] || '1/' + l.div}`;
   if (l.tempoMap) t += ' stair'; else if (l.tempo !== 1) t += ' ×' + E.ratioLabel(l.tempo);
   return t;
 }
@@ -2494,7 +2591,7 @@ const CLOCKS = [
   ['Polytempo: ratio to host', [[1, '1:1'], [3 / 2, '3:2'], [4 / 3, '4:3'], [5 / 4, '5:4'], [2 / 3, '2:3'], [3 / 4, '3:4'], [1.005, '201:200 (phase twin)'], [Math.SQRT2 / 2, '√2:2']].map(([v, n]) => ['tempo:' + v, '× ' + n])],
 ];
 function clockSelect(l, i) {
-  return `<select class="rsel" data-clock="${i}" aria-label="Clock for ${esc(l.name)}"><option value="">${esc(clockLabel(l))}</option>${CLOCKS.map(([g, opts]) => `<optgroup label="${g}">${opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  return `<select class="rsel clk" data-clock="${i}" aria-label="Clock for ${esc(l.name)}" title="${esc(CONCEPT_NAME[concept(l)])}: ${esc(rhythmLabel(l))}. Pick a new clock for this lane."><option value="">${esc(clockLabel(l))} ▾</option>${CLOCKS.map(([g, opts]) => `<optgroup label="${g}">${opts.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
 }
 const euclid = (k, n) => Array.from({ length: n }, (_, i) => ((i * k) % n < k ? (i ? 'x' : 'X') : '.')).join('');
 const NAMED = [['Tresillo', 'X..x..x.'], ['Cinquillo', 'X.xx.xx.'], ['Son clave 3-2', 'X..x..x...x.x...'], ['Rumba clave 3-2', 'X..x...x..x.x...'], ['Backbeat', '....X.......X...'], ['Four on the floor', 'X...x...x...x...'], ['Off-beat 8ths', '..x...x...x...x.'], ['Bell (12)', 'X.x.xx.x.x.x'], ['Rachenitsa 2+2+3', 'X.x.x..'], ['Kopanitsa 2+2+3+2+2', 'X.x.x..x.x.'], ['Bleed cell (3)', 'Xx.'], ['Tihai (16)', '.xxxX..xxxX..xxx']];
@@ -2502,7 +2599,7 @@ function patternSelect(l, i) {
   const n = l.len, ks = [];
   for (let k = 1; k < n && ks.length < 12; k++) if (n <= 16 || k % Math.max(1, Math.round(n / 16)) === 0) ks.push(k);
   const named = NAMED.filter(([, p]) => p.length === n || (n % p.length === 0 && n <= 32));
-  return `<select class="rsel" data-pat="${i}" aria-label="Pattern for ${esc(l.name)}"><option value="">Pattern…</option>
+  return `<select class="rsel pat" data-pat="${i}" aria-label="Pattern for ${esc(l.name)}" title="Write a pattern into this lane: Euclidean, named rhythms, rotate, invert or clear"><option value="">pat▾</option>
     <optgroup label="Euclidean: k hits over ${n}">${ks.map(k => `<option value="e:${k}">E(${k},${n})</option>`).join('')}</optgroup>
     ${named.length ? `<optgroup label="Named patterns">${named.map(([nm, p]) => `<option value="p:${p}">${nm}</option>`).join('')}</optgroup>` : ''}
     <optgroup label="Edit"><option value="a:down">Downbeat only</option><option value="a:all">Every step</option><option value="a:rotr">Rotate →</option><option value="a:rotl">Rotate ←</option><option value="a:inv">Invert</option><option value="a:clear">Clear</option></optgroup></select>`;
@@ -2529,9 +2626,30 @@ function renderLanes() {
   const now = nowBeat();
   $('lanes').innerHTML = S.lanes.map((l, i) => {
     const has = E.laneHasHits(l) || l.coincidence;
-    return `<div class="lane${i === S.sel ? ' sel' : ''}${has ? '' : ' empty'}" data-i="${i}"><span class="dot" style="background:${has ? colorOf(l) : COL.off}"></span><span class="nmw"><span class="nm">${esc(l.name)}${l.coincidence ? ' ◎' : ''}</span><span class="ph mono" data-ph="${i}"></span></span>${clockSelect(l, i)}${patternSelect(l, i)}<span class="ms"><button class="m${l.mute ? ' on' : ''}" data-mute="${i}" aria-label="Mute">M</button><button class="s${l.solo ? ' on' : ''}" data-solo="${i}" aria-label="Solo">S</button></span></div>`;
+    const kept = S.kit[i] && S.kit[i].locked, nm = esc(l.name);
+    return `<div class="lane${i === S.sel ? ' sel' : ''}${has ? '' : ' empty'}" data-i="${i}" style="--c:${colorOf(l)}"><span class="mk"></span><span class="nmw"><span class="nm">${nm}${l.coincidence ? ' ◎' : ''}</span><span class="ph mono" data-ph="${i}"></span></span>${clockSelect(l, i)}${patternSelect(l, i)}<span class="lb"><button data-a="prev" data-snd="${i}" data-d="-1" title="Previous sound for ${nm}" aria-label="Previous sound">‹</button><button data-a="next" data-snd="${i}" data-d="1" title="Next sound for ${nm}" aria-label="Next sound">›</button><button data-a="lock" class="l${kept ? ' on' : ''}" data-lock="${i}" title="${kept ? 'Kept: this sound stays in lane ' + (i + 1) + ' when you change preset. Click to release.' : 'Keep this sound in lane ' + (i + 1) + ' when you change preset'}" aria-label="Keep sound" aria-pressed="${!!kept}">L</button><button class="m${l.mute ? ' on' : ''}" data-mute="${i}" title="Mute ${nm}" aria-label="Mute" aria-pressed="${!!l.mute}">M</button><button class="s${l.solo ? ' on' : ''}" data-solo="${i}" title="Solo ${nm}" aria-label="Solo" aria-pressed="${!!l.solo}">S</button></span></div>`;
   }).join('');
   updatePhases(now);
+  renderKit();
+}
+/** Step through the sounds for a lane with ‹ ›; the choice is kept across presets, like a loaded sample. */
+function stepSound(i, d) {
+  const l = S.lanes[i], n = sounds.length;
+  edit(() => { l.sound = ((l.sound + d) % n + n) % n; lockSlot(i, l.sound); }, { panel: false });
+  toast(`${l.name}: ${sounds[l.sound].name}. Kept in lane ${i + 1} across presets (L to release).`);
+}
+function toggleKeep(i) {
+  const k = S.kit[i];
+  S.kit[i] = k && k.locked ? { locked: false, sound: null } : { locked: true, sound: S.lanes[i].sound };
+  save(); renderLanes();
+  toast(S.kit[i].locked ? `Lane ${i + 1} keeps ${sounds[S.lanes[i].sound].name} when you change preset.` : `Lane ${i + 1} released: presets choose its sound again.`);
+}
+function renderKit() {
+  const host = $('krows'); if (!host) return;
+  host.innerHTML = S.lanes.map((l, i) => {
+    const kept = S.kit[i] && S.kit[i].locked;
+    return `<div class="krow" style="--c:${colorOf(l)}"><span class="mk"></span><span class="nm">${esc(P.SLOTS[i] ? P.SLOTS[i][0] : l.name)}</span><select data-ksnd="${i}" aria-label="Sound for lane ${i + 1}" title="Sound for lane ${i + 1}">${sounds.map((s, k) => `<option value="${k}"${l.sound === k ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button data-klock="${i}" class="${kept ? 'on' : ''}" aria-pressed="${!!kept}" title="${kept ? 'Kept across presets. Click to release.' : 'Keep this sound when you change preset'}">${kept ? '[Kept]' : '[Keep]'}</button></div>`;
+  }).join('');
 }
 $('lanes').addEventListener('change', e => {
   const c = e.target.closest('[data-clock]'), p = e.target.closest('[data-pat]');
@@ -2551,12 +2669,14 @@ $('lanes').addEventListener('click', e => {
   const m = e.target.closest('[data-mute]'), so = e.target.closest('[data-solo]');
   if (m) { edit(() => { const l = S.lanes[+m.dataset.mute]; l.mute = !l.mute; }, { panel: false }); return; }
   if (so) { edit(() => { const l = S.lanes[+so.dataset.solo]; l.solo = !l.solo; }, { panel: false }); return; }
+  const sn = e.target.closest('[data-snd]'); if (sn) { stepSound(+sn.dataset.snd, +sn.dataset.d); return; }
+  const lk = e.target.closest('[data-lock]'); if (lk) { toggleKeep(+lk.dataset.lock); return; }
   if (e.target.closest('select')) return;
   const row = e.target.closest('.lane'); if (row) { S.sel = +row.dataset.i; S.pick = -1; renderLanes(); renderPane(); }
 });
 
 // drag and drop samples onto lanes
-['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); const r = e.target.closest && e.target.closest('.lane'); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); if (r) r.classList.add('drop'); }));
+['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); const r = e.target.closest && e.target.closest('.lane'); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); if (r) r.classList.add('drop'); $('drop').classList.toggle('over', !!(e.target.closest && e.target.closest('#drop'))); }));
 function dropTarget(e) {
   const r = e.target.closest && e.target.closest('.lane');
   if (r) return +r.dataset.i;
@@ -2564,9 +2684,9 @@ function dropTarget(e) {
   return 0;
 }
 document.addEventListener('drop', e => {
-  e.preventDefault(); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop'));
+  e.preventDefault(); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); $('drop').classList.remove('over');
   const files = [...((e.dataTransfer && e.dataTransfer.files) || [])];
-  if (files.length) loadSamples(files, dropTarget(e));
+  if (files.length) loadSamples(files, e.target.closest && e.target.closest('#drop') ? (files.length > 1 ? 0 : S.sel) : dropTarget(e));
 });
 const natural = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 /** Load one or more audio files into consecutive slots from `start`, in natural filename order. */
@@ -2613,46 +2733,8 @@ function windowEvents(li, ws, we) {
   if (!v) { v = E.laneEvents(S.lanes[li], ws, we, S.bpm, { subs: false }); evCache.set(key, v); if (evCache.size > 400) evCache.delete(evCache.keys().next().value); }
   return v;
 }
-const LANES = P.LANES, ROW = 36, TOP = 24;
+const LANES = P.LANES, ROW = 40, TOP = 24;
 let hitBoxes = [];
-/**
- * A tuplet cell: a bracket with its ratio on top, the parts as columns, nested brackets inside a part,
- * and one block per hit placed at its true time. Width = the steps it spans.
- */
-function drawTuplet(st, xa, y, cw, slot, c, has) {
-  const n = Math.max(1, st.sub || 1), span = Math.max(1, st.span || 1), part = cw / n;
-  const nest = st.nest && st.nest.some(m => m > 1) ? st.nest : null;
-  const nx = (st.nudge || 0) * slot;
-  ctx.fillStyle = alpha(c, 0.13); ctx.fillRect(xa, y + 4, cw, ROW - 8);
-  // top bracket and label (n, or n:span when it spans several steps)
-  const lab = span > 1 ? n + ':' + span : String(n);
-  ctx.strokeStyle = alpha(c, 0.9); ctx.lineWidth = 1;
-  ctx.font = '9px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(lab).width + 6, mid = xa + cw / 2, by = y + 6;
-  if (cw > tw + 8) {
-    ctx.beginPath(); ctx.moveTo(xa + 1, by + 3); ctx.lineTo(xa + 1, by); ctx.lineTo(mid - tw / 2, by);
-    ctx.moveTo(mid + tw / 2, by); ctx.lineTo(xa + cw - 1, by); ctx.lineTo(xa + cw - 1, by + 3); ctx.stroke();
-    ctx.fillStyle = COL.ink; ctx.fillText(lab, mid, by);
-  }
-  // parts and hits
-  const hitTop = y + (nest ? 19 : 12), hitH = ROW - (nest ? 23 : 16);
-  for (let j = 0; j < n; j++) {
-    const px = xa + j * part, m = nest ? Math.max(1, nest[j] || 1) : 1;
-    if (j) { ctx.fillStyle = alpha(COL.bg, 0.9); ctx.fillRect(px - 0.5, y + 10, 1, ROW - 14); }
-    if (m > 1 && part > 14) { // nested bracket inside this part
-      const ny = y + 14, l2 = String(m), t2 = ctx.measureText(l2).width + 4, m2 = px + part / 2;
-      ctx.strokeStyle = alpha(COL.ink, 0.55);
-      ctx.beginPath(); ctx.moveTo(px + 2, ny + 2); ctx.lineTo(px + 2, ny); ctx.lineTo(m2 - t2 / 2, ny); ctx.moveTo(m2 + t2 / 2, ny); ctx.lineTo(px + part - 2, ny); ctx.lineTo(px + part - 2, ny + 2); ctx.stroke();
-      ctx.fillStyle = alpha(COL.ink, 0.8); ctx.fillText(l2, m2, ny);
-    }
-    for (let k = 0; k < m; k++) {
-      const hx = px + k * part / m + nx, hw = Math.max(1.5, Math.min(part / m - 1.5, 10));
-      const a = (st.v === 2 && j === 0 && k === 0) ? 1 : (st.vel != null ? Math.max(0.3, st.vel) : 0.72) * (k ? 0.8 : 1);
-      ctx.fillStyle = alpha(c, has ? a : 0.4); ctx.fillRect(hx, hitTop, hw, hitH);
-    }
-  }
-  ctx.textAlign = 'left';
-}
 function alpha(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 function activeFlash() {
   if (!ac) return null;
@@ -2660,52 +2742,112 @@ function activeFlash() {
   while (flashes.length && flashes[0].time < t - 0.35) flashes.shift();
   return flashes.find(f => f.time <= t && t < f.time + 0.3) || null;
 }
-function drawGrid(now, fl) {
-  const W = S.win * 4, ws = Math.floor(now / W) * W, we = ws + W, x0 = 10, x1 = CW - 10;
-  const X = b => x0 + (b - ws) / W * (x1 - x0);
-  ctx.fillStyle = COL.mute; ctx.font = '11px JetBrains Mono, monospace'; ctx.textBaseline = 'middle';
-  for (let b = ws; b <= we + 1e-9; b++) {
-    const x = Math.round(X(b)) + 0.5, isBar = b % 4 === 0;
-    ctx.strokeStyle = isBar ? COL.ring : alpha(COL.ring, 0.45); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, TOP - 6); ctx.lineTo(x, TOP + ROW * LANES); ctx.stroke();
-    if (isBar && b < we) ctx.fillText('bar ' + (b / 4 + 1), x + 4, 11);
+/** Velocity 0..1 of a step as drawn and played: its own velocity, else accent full and normal 0.72. */
+const velOf = st => st.vel != null ? st.vel : (st.v === 2 ? 1 : 0.72);
+/** Square size for a velocity, 7 to 16 px as in every Selecta. */
+const sizeOf = v => 7 + 9 * Math.max(0, Math.min(1, v));
+/** How long a hit really sounds, in song beats: sample length over pitch ratio, cut by decay. */
+function ringBeats(l, st) {
+  const s = sounds[l.sound] || sounds[0], rate = Math.pow(2, (l.tune + ((st && st.pitch) || 0)) / 12);
+  const sec = s.data.length / s.sr / rate * (l.decay < 0.999 ? l.decay : 1);
+  return sec * S.bpm / 60;
+}
+function hitSquare(x, cy, size, c, a, cur) {
+  ctx.fillStyle = alpha(c, a); ctx.fillRect(Math.round(x), Math.round(cy - size / 2), size, size);
+  if (cur) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.strokeRect(Math.round(x) - 1.5, Math.round(cy - size / 2) - 1.5, size + 3, size + 3); }
+}
+function trail(x0, x1, cy, c) {
+  if (x1 - x0 < 4) return;
+  ctx.fillStyle = alpha(c, 0.55);
+  for (let x = x0 + 3; x < x1; x += 5) ctx.fillRect(Math.round(x), cy - 1, Math.min(2, x1 - x), 2);
+}
+/**
+ * A tuplet: a thin bracket with its ratio over the cell, and one square per hit at its true time,
+ * smaller for the inner hits. Nested splits get a second, fainter bracket inside their part.
+ */
+function drawTuplet(st, xa, y, cw, slot, c, a0, X, b0, d, rate, ring, x1) {
+  const n = Math.max(1, st.sub || 1), part = cw / n, span = Math.max(1, st.span || 1);
+  const nest = st.nest && st.nest.some(m => m > 1) ? st.nest : null, nx = (st.nudge || 0) * slot, cy = y + ROW / 2 + 3;
+  const lab = span > 1 ? n + ':' + span : String(n);
+  ctx.font = '9px JetBrains Mono, ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(lab).width + 6, mid = xa + cw / 2, by = y + 7;
+  ctx.strokeStyle = alpha(c, 0.7); ctx.lineWidth = 1;
+  if (cw > tw + 8) {
+    ctx.beginPath(); ctx.moveTo(xa + 0.5, by + 3); ctx.lineTo(xa + 0.5, by); ctx.lineTo(mid - tw / 2, by);
+    ctx.moveTo(mid + tw / 2, by); ctx.lineTo(xa + cw - 0.5, by); ctx.lineTo(xa + cw - 0.5, by + 3); ctx.stroke();
+    ctx.fillStyle = COL.ink2; ctx.fillText(lab, mid, by);
   }
+  const v = velOf(st);
+  for (let j = 0; j < n; j++) {
+    const px = xa + j * part, m = nest ? Math.max(1, nest[j] || 1) : 1;
+    if (m > 1 && part > 14) {
+      const ny = y + 14, l2 = String(m), t2 = ctx.measureText(l2).width + 4, m2 = px + part / 2;
+      ctx.strokeStyle = alpha(COL.ink2, 0.4);
+      ctx.beginPath(); ctx.moveTo(px + 2, ny + 2); ctx.lineTo(px + 2, ny); ctx.lineTo(m2 - t2 / 2, ny); ctx.moveTo(m2 + t2 / 2, ny); ctx.lineTo(px + part - 2, ny); ctx.lineTo(px + part - 2, ny + 2); ctx.stroke();
+      ctx.fillStyle = COL.mute; ctx.fillText(l2, m2, ny);
+    }
+    for (let k = 0; k < m; k++) {
+      const hx = px + k * part / m + nx, inner = j || k;
+      const size = Math.max(3, Math.min(sizeOf(inner ? v * 0.8 : v), part / m - 1.5));
+      if (j === n - 1 && k === m - 1) trail(hx + size, Math.min(x1, hx + (X(b0 + ring) - X(b0))), cy, c);
+      hitSquare(hx, cy, size, c, a0, false);
+    }
+  }
+  ctx.textAlign = 'left';
+}
+function drawGrid(now, fl) {
+  const W = S.win * 4, ws = Math.floor(now / W) * W, we = ws + W, x0 = 6, x1 = CW - 6;
+  const X = b => x0 + (b - ws) / W * (x1 - x0), pxBeat = (x1 - x0) / W;
+  ctx.font = '10px JetBrains Mono, ui-monospace, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  for (let b = ws; b < we; b++) {
+    const isBar = b % 4 === 0, x = X(b);
+    if (isBar) { ctx.fillStyle = COL.ink2; ctx.fillText(String(b / 4 + 1), x, 10); }
+    else if (pxBeat > 26) { ctx.fillStyle = COL.mute; ctx.fillText('.' + (b % 4 + 1), x, 10); }
+    if (isBar && b > ws) { ctx.fillStyle = COL.faint; ctx.fillRect(Math.round(x), TOP, 1, ROW * LANES); }
+  }
+  ctx.textAlign = 'left';
   hitBoxes = [];
   S.lanes.forEach((l, li) => {
-    const y = TOP + li * ROW, has = E.laneHasHits(l);
-    if (li === S.sel) { ctx.fillStyle = alpha('#16201b', 1); ctx.fillRect(0, y, CW, ROW); }
-    if (fl && fl.lanes.has(li)) { ctx.fillStyle = alpha(COL.sync, 0.16); ctx.fillRect(0, y, CW, ROW); }
-    const evs = windowEvents(li, ws, we), c = colorOf(l);
+    const y = TOP + li * ROW, has = E.laneHasHits(l), cy = y + ROW / 2;
+    if (li === S.sel) { ctx.fillStyle = COL.panel; ctx.fillRect(0, y, CW, ROW); }
+    if (fl && fl.lanes.has(li)) { ctx.fillStyle = alpha(COL.sync, 0.12); ctx.fillRect(0, y, CW, ROW); }
+    const evs = windowEvents(li, ws, we), c = colorOf(l), audible = !l.mute && !(S.lanes.some(q => q.solo) && !l.solo);
     const rate = E.makeClock(l).rate(now) || 1, d = E.stepDur(l, S.bpm);
     const gs = E.groupStarts(l.groups || l.chain);
+    const later = [];
     for (let k = 0; k < evs.length; k++) {
       const ev = evs[k], xa = X(ev.b);
       const xb = k + 1 < evs.length ? X(evs[k + 1].b) : Math.min(X(we), X(ev.b + d / rate));
-      const slot = xb - xa, gap = slot > 6 ? 2 : 0.5, w = Math.max(1.5, slot - gap), st = l.pattern[ev.idx];
-      const cur = now >= ev.b && (k + 1 >= evs.length ? now < ev.b + d / rate : now < evs[k + 1].b);
-      if (ev.covered) continue; // drawn by the tuplet that spans it
+      const slot = xb - xa, st = l.pattern[ev.idx];
+      const cur = T.playing && now >= ev.b && (k + 1 >= evs.length ? now < ev.b + d / rate : now < evs[k + 1].b);
+      if (ev.cycleStart && has) { ctx.fillStyle = alpha(COL.ink2, 0.5); ctx.fillRect(Math.round(xa), y + 4, 1, 6); }
+      if (gs.has(ev.idx)) { ctx.fillStyle = COL.beat; ctx.fillRect(Math.round(xa), y + ROW - 6, Math.max(3, slot - 3), 1); }
+      if (ev.covered) continue;
       const span = st.v ? Math.max(1, st.span || 1) : 1, n = st.v ? Math.max(1, st.sub || 1) : 1;
-      const cw = Math.max(1.5, slot * span - gap); // merged cell for a tuplet across several steps
-      const top = y + 6, h = ROW - 12;
+      const cw = Math.max(2, slot * span - 1);
+      hitBoxes.push({ x: xa, w: Math.max(8, span > 1 ? cw : slot), y, li, idx: ev.idx });
       if (!st.v) {
-        ctx.fillStyle = has ? COL.off : alpha(COL.off, 0.55); ctx.fillRect(xa, top, w, h);
-      } else if (span === 1 && n === 1 && !st.nest) {
-        const a = st.vel != null ? Math.max(0.25, st.vel) : (st.v === 2 ? 1 : 0.62);
-        const nx = (st.nudge || 0) * slot;
-        if (nx) { ctx.strokeStyle = alpha(COL.mute, 0.6); ctx.lineWidth = 1; ctx.strokeRect(xa + 0.5, top + 0.5, w - 1, h - 1); }
-        ctx.fillStyle = alpha(c, has ? a : 0.4); ctx.fillRect(xa + nx, top + (nx ? 3 : 0), w, h - (nx ? 6 : 0));
-      } else {
-        drawTuplet(st, xa, y, cw, slot, c, has);
+        const onBeat = Math.abs(ev.b - Math.round(ev.b)) < 1e-6;
+        ctx.fillStyle = onBeat ? COL.beat : COL.faint; ctx.fillRect(Math.round(xa), Math.round(cy) - 1, 3, 3);
+        continue;
       }
-      if (gs.has(ev.idx)) { ctx.fillStyle = COL.mute; ctx.fillRect(xa, y + ROW - 4, Math.max(2, w), 1.5); }
-      if (ev.cycleStart && has) { ctx.fillStyle = COL.ink; ctx.fillRect(xa - 1, y + 2, 2, ROW - 4); }
-      if (cur && T.playing && st.v) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5; ctx.strokeRect(xa + 0.75, top + 0.75, cw - 1.5, h - 1.5); }
-      hitBoxes.push({ x: xa, w: span > 1 ? cw : w, y, li, idx: ev.idx });
+      later.push({ ev, xa, slot, cw, st, cur, span, n });
+    }
+    // trails first, squares on top
+    const a0 = !audible ? 0.3 : 1;
+    for (const h of later) {
+      const { ev, xa, slot, cw, st, cur, span, n } = h, ring = ringBeats(l, st), pa = (st.prob < 1 ? 0.45 : 1) * a0;
+      if (span === 1 && n === 1 && !st.nest) {
+        const v = velOf(st), size = Math.min(sizeOf(v), Math.max(3, slot - 1)), nx = (st.nudge || 0) * slot;
+        if (nx) { ctx.fillStyle = COL.beat; ctx.fillRect(Math.round(xa), Math.round(cy) - 1, 3, 3); }
+        trail(xa + nx + size, Math.min(x1, X(ev.b + ring)), cy, c);
+        hitSquare(xa + nx, cy, size, c, pa, cur);
+      } else drawTuplet(st, xa, y, cw, slot, c, pa, X, ev.b, d, rate, ring, x1);
     }
   });
-  const px = X(now);
-  ctx.strokeStyle = fl && fl.full ? COL.sync : COL.ink; ctx.lineWidth = fl && fl.full ? 2 : 1;
-  ctx.beginPath(); ctx.moveTo(px, TOP - 6); ctx.lineTo(px, TOP + ROW * LANES); ctx.stroke();
+  const px = Math.round(X(now)) + 0.5;
+  ctx.strokeStyle = fl && fl.full ? COL.sync : COL.acc; ctx.lineWidth = fl && fl.full ? 2 : 1;
+  ctx.beginPath(); ctx.moveTo(px, TOP - 4); ctx.lineTo(px, TOP + ROW * LANES); ctx.stroke();
 }
 function drawCircle(now, fl) {
   const act = S.lanes.map((l, i) => ({ l, i })).filter(({ l, i }) => E.laneHasHits(l) || i === S.sel);
@@ -2742,12 +2884,12 @@ function drawCircle(now, fl) {
     const a = -Math.PI / 2 + ph * 2 * Math.PI;
     ctx.strokeStyle = c; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 7), cy + Math.sin(a) * (r - 7)); ctx.lineTo(cx + Math.cos(a) * (r + 7), cy + Math.sin(a) * (r + 7)); ctx.stroke();
-    ctx.fillStyle = i === S.sel ? COL.ink : COL.mute; ctx.font = '11px Inter, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = i === S.sel ? COL.ink : COL.mute; ctx.font = '11px JetBrains Mono, ui-monospace, monospace'; ctx.textBaseline = 'middle';
     ctx.fillText(l.name.slice(0, 14), cx + 6, cy - r);
   });
-  ctx.fillStyle = fl && fl.full ? COL.sync : COL.ink; ctx.textAlign = 'center'; ctx.font = '500 15px Inter, sans-serif';
-  if (fc && fc.full != null) { const b = (fc.full - now) / 4; ctx.fillText(b < 10 ? b.toFixed(1) : String(Math.ceil(b)), cx, cy - 7); ctx.fillStyle = COL.mute; ctx.font = '11px Inter, sans-serif'; ctx.fillText('bars to realign', cx, cy + 10); }
-  else { ctx.fillStyle = COL.mute; ctx.font = '11px Inter, sans-serif'; ctx.fillText(fc && fc.lanes.length > 1 ? 'no realignment' : '', cx, cy); }
+  ctx.fillStyle = fl && fl.full ? COL.sync : COL.ink; ctx.textAlign = 'center'; ctx.font = '500 15px JetBrains Mono, ui-monospace, monospace';
+  if (fc && fc.full != null) { const b = (fc.full - now) / 4; ctx.fillText(b < 10 ? b.toFixed(1) : String(Math.ceil(b)), cx, cy - 7); ctx.fillStyle = COL.mute; ctx.font = '11px JetBrains Mono, ui-monospace, monospace'; ctx.fillText('bars to realign', cx, cy + 10); }
+  else { ctx.fillStyle = COL.mute; ctx.font = '11px JetBrains Mono, ui-monospace, monospace'; ctx.fillText(fc && fc.lanes.length > 1 ? 'no realignment' : '', cx, cy); }
   ctx.textAlign = 'left';
 }
 let lastUi = 0;
@@ -2759,16 +2901,50 @@ function frame(ts) {
   $('fc').classList.toggle('flash', !!(fl && fl.full));
   if (ts - lastUi > 90) {
     lastUi = ts; $('pos').textContent = barLabel(now); updateForecast(now); updatePhases(now);
+    const sl = S.lanes[S.sel];
+    if (sl) { const p = phaseInfo(sl, now); $('stepRO').innerHTML = `STEP <b>${p.step + 1}</b>/${sl.len} ${esc(sl.name)}`; }
+    $('hits').textContent = S.lanes.reduce((a, l) => a + (l.coincidence ? 0 : l.pattern.slice(0, l.len).filter((st, i) => st.v && !E.isCovered(l, i)).length), 0);
     if (S.tab === 'pattern') { const l = S.lanes[S.sel], p = phaseInfo(l, now); document.querySelectorAll('.steps button').forEach((b, i) => b.classList.toggle('cur', T.playing && i === p.step)); }
   }
   requestAnimationFrame(frame);
 }
-cv.addEventListener('click', e => {
-  if (S.view !== 'grid') return;
+function hitAt(e) {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const h = hitBoxes.find(b => x >= b.x && x <= b.x + b.w + 1 && y >= b.y && y < b.y + ROW);
+  return { x, y, h: hitBoxes.find(b => x >= b.x - 2 && x <= b.x + b.w && y >= b.y && y < b.y + ROW) };
+}
+// Click toggles, drag a hit up or down for velocity (Shift for fine), right-click edits the step.
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  if (S.view !== 'grid' || e.button !== 0) return;
+  const { y, h } = hitAt(e);
   if (!h) { const li = Math.floor((y - TOP) / ROW); if (li >= 0 && li < LANES) { S.sel = li; renderLanes(); renderPane(); } return; }
-  S.sel = h.li; toggleStep(h.li, h.idx, e.shiftKey);
+  const st = S.lanes[h.li].pattern[h.idx];
+  drag = { h, y0: e.clientY, v0: velOf(st), on: !!st.v, moved: false, shift: e.shiftKey };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dy = drag.y0 - e.clientY;
+  if (!drag.moved && Math.abs(dy) < 4) return;
+  if (!drag.on) return; // only existing hits have a velocity to drag
+  const st = S.lanes[drag.h.li].pattern[drag.h.idx];
+  if (!drag.moved) { undo.push(snapshot()); if (undo.length > 60) undo.shift(); drag.moved = true; }
+  st.vel = Math.round(Math.max(0.1, Math.min(1, drag.v0 + dy / (e.shiftKey ? 400 : 100))) * 100) / 100;
+  S.ver++; evCache.clear(); S.dirty = true;
+  toast(`${S.lanes[drag.h.li].name} step ${drag.h.idx + 1}: velocity ${Math.round(st.vel * 127)} of 127`);
+});
+cv.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved) { showName(); save(); renderPane(); return; }
+  S.sel = d.h.li; toggleStep(d.h.li, d.h.idx, d.shift);
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+cv.addEventListener('contextmenu', e => {
+  if (S.view !== 'grid') return;
+  const { h } = hitAt(e); if (!h) return;
+  e.preventDefault(); S.sel = h.li; S.pick = h.idx; S.tab = 'pattern'; renderLanes(); renderPane();
+  $('pane').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 function toggleStep(li, idx, accent) {
   edit(() => { const st = S.lanes[li].pattern[idx]; st.v = accent ? (st.v === 2 ? 1 : 2) : (st.v ? 0 : 1); });
@@ -2776,13 +2952,20 @@ function toggleStep(li, idx, accent) {
 
 // ---------- parameter panel ----------
 const TABS = [['notes', 'Notes'], ['pattern', 'Pattern'], ['rhythm', 'Rhythm'], ['meter', 'Meter'], ['tempo', 'Tempo'], ['sound', 'Sound']];
-function renderTabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}</button>`).join(''); }
+const TAB_TIPS = { notes: 'Where this preset comes from, the numbers behind it and what to listen for', pattern: 'The selected lane\'s steps, tuplets, nudges, velocity and probability', rhythm: 'Polyrhythm: steps per beat, spans, additive groups, swing', meter: 'Polymeter: lane length, meter chains, reset policy, rotation', tempo: 'Polytempo: tempo ratio to the host, pivots, staircases', sound: 'The selected lane\'s level, pan, tune, decay and filter' };
+function renderTabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" title="${TAB_TIPS[k]}">[${n}]</button>`).join(''); }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; renderPane(); } });
 const get = (o, path) => path.split('.').reduce((a, k) => a[k], o);
 const set = (o, path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
 function ctl(label, inner, help) { return `<div class="ctl"><label>${label}</label><div class="line">${inner}</div>${help ? `<div class="help">${help}</div>` : ''}</div>`; }
 function num(k, min, max, step) { const v = get(S.lanes[S.sel], k); return `<input type="number" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${+(+v).toFixed(6)}">`; }
 function rng(k, min, max, step, fmt) { const v = get(S.lanes[S.sel], k); return `<input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="mono" data-out="${k}">${fmt ? fmt(v) : v}</span>`; }
+/** A macro in the family style: label and value above a thin accent bar. Double-click resets to `def`. */
+function macHtml({ label, attr = 'data-k', key, min, max, step, value, out, help, def, outAttr = 'data-out' }) {
+  return `<div class="mac"${help ? ` title="${esc(help)} Drag to change, double-click to reset."` : ''}><div class="hd"><label>${label}</label><span class="v mono" ${outAttr}="${key}">${out}</span></div><input type="range" ${attr}="${key}" min="${min}" max="${max}" step="${step}" value="${value}" data-def="${def != null ? def : value}" aria-label="${esc(label)}">${help ? `<div class="help" style="font-size:11px;color:var(--mute)">${help}</div>` : ''}</div>`;
+}
+const DEF = { swing: 0, msOffset: 0, 'morph.amt': 0, level: 0.8, pan: 0, tune: 0, decay: 1, cutoff: 1 };
+function mac(label, k, min, max, step, fmt, help) { const v = get(S.lanes[S.sel], k); return macHtml({ label, key: k, min, max, step, value: v, out: fmt ? fmt(v) : v, help, def: DEF[k] }); }
 function sel(k, opts) { const v = String(get(S.lanes[S.sel], k)); return `<select data-k="${k}">${opts.map(([val, n]) => `<option value="${val}"${String(val) === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`; }
 function txt(k, ph) { return `<input type="text" data-k="${k}" placeholder="${ph}" value="${esc(get(S.lanes[S.sel], k) || '')}">`; }
 const FMT = { 'swing': v => Math.round(v * 100) + '%', 'msOffset': v => (v > 0 ? '+' : '') + v + ' ms', 'morph.amt': v => Math.round(v * 100) + '%', 'level': v => Math.round(v * 100) + '%', 'pan': v => v == 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100), 'tune': v => (v > 0 ? '+' : '') + (+v).toFixed(2).replace(/\.?0+$/, '') + ' st', 'decay': v => v >= 1 ? 'full' : Math.round(v * 100) + '%', 'cutoff': v => Math.round(120 * Math.pow(166, v)) + ' Hz' };
@@ -2795,7 +2978,7 @@ function rhythmLabel(l) {
 function renderPane() {
   renderTabs();
   const l = S.lanes[S.sel], c = colorOf(l), con = concept(l);
-  const head = `<div class="ptitle"><h2>${esc(l.name)}</h2><span><span class="dot" style="display:inline-block;background:${c}"></span> ${CONCEPT_NAME[con]} · ${rhythmLabel(l)}${(l.tempo !== 1 || l.tempoMap) ? ' · tempo ' + (l.tempoMap ? 'staircase' : E.ratioLabel(l.tempo)) : ''}</span></div>`;
+  const head = `<div class="ptitle"><h2><span class="mk" style="--c:${c}"></span>${esc(l.name.toUpperCase())}</h2><span>${CONCEPT_NAME[con]} · ${rhythmLabel(l)}${(l.tempo !== 1 || l.tempoMap) ? ' · tempo ' + (l.tempoMap ? 'staircase' : E.ratioLabel(l.tempo)) : ''}</span></div>`;
   let h = '';
   if (S.tab === 'notes') {
     const pr = LIB[S.preset], tg = pr.tags;
@@ -2818,25 +3001,25 @@ function renderPane() {
       h += `<div class="rows">${ctl(`Step ${S.pick + 1}`, `<select data-sk="v"><option value="0"${st.v === 0 ? ' selected' : ''}>Off</option><option value="1"${st.v === 1 ? ' selected' : ''}>On</option><option value="2"${st.v === 2 ? ' selected' : ''}>Accent</option></select>`)}
       ${ctl('Tuplet', `<select data-sk="sub">${Array.from({ length: 13 }, (_, i) => `<option value="${i + 1}"${n === i + 1 ? ' selected' : ''}>${i === 0 ? 'Single hit' : (i + 1) + ' hits'}</option>`).join('')}</select><span style="color:var(--mute)">across</span><select data-sk="span">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}"${sp === i + 1 ? ' selected' : ''}>${i + 1} step${i ? 's' : ''}</option>`).join('')}</select>`, `${n} in the space of ${sp} step${sp > 1 ? 's' : ''}. A tuplet across several steps silences the steps it covers.`)}
       ${ctl('Nested split', `<input type="text" data-sk="nest" placeholder="${Array(n).fill(1).join(',')}" value="${st.nest ? st.nest.join(',') : ''}" style="width:150px"><span class="mono" style="color:var(--mute)">${n} part${n > 1 ? 's' : ''}</span>`, `Split each of the ${n} parts again, e.g. ${n === 3 ? '5,5,6 (The Black Page)' : Array(n).fill(2).join(',')}. One number per part, 1 to 9.`)}<div class="help" id="nestErr" style="color:#ff8a7a"></div>
-      ${ctl('Nudge (microtiming)', `<input type="range" data-sk="nudge" min="-0.5" max="0.5" step="0.01" value="${st.nudge || 0}"><span class="mono" data-sout="nudge">${pct(st.nudge || 0)}</span>`, 'Early or late by a share of the step. Drawn shifted against its slot in the grid.')}
-      ${ctl('Velocity', `<input type="range" data-sk="vel" min="0.1" max="1" step="0.01" value="${st.vel != null ? st.vel : (st.v === 2 ? 1 : 0.72)}"><span class="mono" data-sout="vel">${Math.round((st.vel != null ? st.vel : (st.v === 2 ? 1 : 0.72)) * 100)}%</span>`, 'Low values make ghost notes.')}
-      ${ctl('Pitch', `<input type="range" data-sk="pitch" min="-24" max="24" step="1" value="${st.pitch || 0}"><span class="mono" data-sout="pitch">${(st.pitch > 0 ? '+' : '') + (st.pitch || 0)} st</span>`)}
-      ${ctl('Probability', `<input type="range" data-sk="prob" min="0.05" max="1" step="0.05" value="${st.prob}"><span class="mono" data-sout="prob">${Math.round(st.prob * 100)}%</span>`, 'Seeded, so the same bar always plays the same way.')}</div>`;
+      ${macHtml({ label: 'Nudge', attr: 'data-sk', outAttr: 'data-sout', key: 'nudge', min: -0.5, max: 0.5, step: 0.01, value: st.nudge || 0, def: 0, out: pct(st.nudge || 0), help: 'Early or late by a share of the step. Drawn shifted against its slot in the grid.' })}
+      ${macHtml({ label: 'Velocity', attr: 'data-sk', outAttr: 'data-sout', key: 'vel', min: 0.1, max: 1, step: 0.01, value: velOf(st), def: st.v === 2 ? 1 : 0.72, out: Math.round(velOf(st) * 100) + '%', help: 'Low values make ghost notes. Drawn as the size of the square.' })}
+      ${macHtml({ label: 'Pitch', attr: 'data-sk', outAttr: 'data-sout', key: 'pitch', min: -24, max: 24, step: 1, value: st.pitch || 0, def: 0, out: (st.pitch > 0 ? '+' : '') + (st.pitch || 0) + ' st', help: 'Added to the lane\'s tune for this step only.' })}
+      ${macHtml({ label: 'Probability', attr: 'data-sk', outAttr: 'data-sout', key: 'prob', min: 0.05, max: 1, step: 0.05, value: st.prob, def: 1, out: Math.round(st.prob * 100) + '%', help: 'Seeded, so the same bar always plays the same way. Faint squares have a chance below 100%.' })}</div>`;
     } else h += `<div class="help" style="color:var(--mute)">Right-click a step for tuplets, nesting, nudge, velocity, pitch and probability.</div>`;
-    h += `<div class="line" style="margin-top:14px;display:flex;gap:6px"><button data-act="clear">Clear lane</button><button data-act="fill">Every step</button><button data-act="shift-l">Shift ←</button><button data-act="shift-r">Shift →</button></div>`;
+    h += `<div class="line" style="margin-top:18px;display:flex;gap:4px 14px;flex-wrap:wrap"><button data-act="clear" title="Remove every hit from this lane">[Clear lane]</button><button data-act="fill" title="Turn on every step">[Every step]</button><button data-act="shift-l" title="Move the pattern one step earlier">[Shift ←]</button><button data-act="shift-r" title="Move the pattern one step later">[Shift →]</button></div>`;
   } else if (S.tab === 'rhythm') {
     h = head + `<div class="rows">
       ${ctl('Mode', sel('mode', [['grid', 'Grid: steps of a beat'], ['span', 'Span: steps across a time span']]), 'Span mode makes polyrhythms: 3 steps in the space of 4 beats is 3 against 4.')}
       ${l.mode === 'grid' ? ctl('Steps per beat', sel('div', [[1, '1 (quarters)'], [2, '2 (8ths)'], [3, '3 (8th triplets)'], [4, '4 (16ths)'], [5, '5 (quintuplets)'], [6, '6 (16th triplets)'], [7, '7 (septuplets)'], [8, '8 (32nds)']])) : ctl('Span in beats', num('spanBeats', 0.25, 64, 0.25), `${l.len} steps share ${l.spanBeats} beats: ratio ${l.len}:${+l.spanBeats.toFixed(3)} against quarter notes.`)}
-      ${ctl('Additive grouping', txt('groups', '3+2+3') + `<button data-act="groups-len">Set length</button>`, 'Accents the first step of each group (Ligeti, Balkan aksak, Carnatic tāla).')}
-      ${l.len === 12 && l.mode === 'span' ? ctl('12 ↔ 16 pulse morph', `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="morph.on"${l.morph.on ? ' checked' : ''}> On</label>` + rng('morph.amt', 0, 1, 0.01, FMT['morph.amt']), '0% is 12/8, 100% is the same strokes mapped to 4/4 (son clave 12/8 → 4/4). The in-between values are real "between" feels.') : ctl('12 ↔ 16 pulse morph', '<span style="color:var(--mute)">Needs a 12-step lane in Span mode</span>')}
-      ${ctl('Swing', rng('swing', 0, 0.6, 0.01, FMT.swing), 'Delays every second step (grid mode).')}
-      ${ctl('Micro-offset', rng('msOffset', -60, 60, 1, FMT.msOffset), 'Moves the whole lane early or late by fixed milliseconds (J Dilla).')}
+      ${ctl('Additive grouping', txt('groups', '3+2+3') + `<button data-act="groups-len">[Set length]</button>`, 'Accents the first step of each group (Ligeti, Balkan aksak, Carnatic tāla).')}
+      ${l.len === 12 && l.mode === 'span' ? ctl('12 ↔ 16 pulse morph', `<label><input type="checkbox" data-k="morph.on"${l.morph.on ? ' checked' : ''}> On</label>`) + mac('Morph amount', 'morph.amt', 0, 1, 0.01, FMT['morph.amt'], '0% is 12/8, 100% is the same strokes mapped to 4/4 (son clave 12/8 → 4/4). The in-between values are real "between" feels.') : ctl('12 ↔ 16 pulse morph', '<span style="color:var(--mute)">Needs a 12-step lane in Span mode</span>')}
+      ${mac('Swing', 'swing', 0, 0.6, 0.01, FMT.swing, 'Delays every second step (grid mode).')}
+      ${mac('Micro-offset', 'msOffset', -60, 60, 1, FMT.msOffset, 'Moves the whole lane early or late by fixed milliseconds (J Dilla).')}
     </div>`;
   } else if (S.tab === 'meter') {
     h = head + `<div class="rows">
       ${ctl('Length in steps', num('len', 1, 128, 1), 'Lanes of different lengths drift apart and realign after the least common multiple.')}
-      ${ctl('Meter chain', txt('chain', '9+8+7') + `<button data-act="chain-len">Apply</button>`, 'Bar lengths played in a row (Tool "Lateralus"). Sets the length to the total and accents each bar.')}
+      ${ctl('Meter chain', txt('chain', '9+8+7') + `<button data-act="chain-len">[Apply]</button>`, 'Bar lengths played in a row (Tool "Lateralus"). Sets the length to the total and accents each bar.')}
       ${ctl('Reset policy', sel('reset.policy', [['free', 'Free: run to the LCM'], ['truncate', 'Truncate at phrase end'], ['cadence', 'Cadence-fix the last cycle']]) + num('reset.frameBars', 1, 64, 1) + '<span style="color:var(--mute)">bar phrase</span>', 'Meshuggah: Truncate cuts the cell at the phrase line; Cadence-fix plays the pattern\'s ending so it lands on beat 1.')}
       ${ctl('Rotate on wrap', num('rotate.amt', -16, 16, 1) + '<span style="color:var(--mute)">steps every</span>' + num('rotate.every', 1, 64, 1) + '<span style="color:var(--mute)">cycles</span>', 'Reich "Clapping Music": shift by 1 every 8 cycles.')}
       ${ctl('Coincidence lane', `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="coincidence"${l.coincidence ? ' checked' : ''}> Fire only when lanes of different lengths start together</label>`, 'Turns this pad into a realignment bell; its own pattern is ignored.')}
@@ -2845,25 +3028,31 @@ function renderPane() {
     const ratios = [[1, '1:1'], [3 / 2, '3:2'], [2 / 3, '2:3'], [4 / 3, '4:3'], [3 / 4, '3:4'], [5 / 4, '5:4'], [1.005, '201:200'], [17 / 20, '17:20'], [Math.SQRT2 / 2, '√2:2'], [Math.E / Math.PI, 'e:π']];
     h = head + `<div class="rows">
       ${ctl('Tempo ratio to the host', num('tempo', 0.05, 8, 0.0001) + `<span class="mono" style="color:var(--mute)">${E.ratioLabel(l.tempo)}</span>`, 'The lane runs at this multiple of the DAW tempo and drifts against the other lanes.')}
-      ${ctl('Quick ratios', `<div class="chips">${ratios.map(([v, n]) => `<button data-ratio="${v}" class="${Math.abs(l.tempo - v) < 1e-9 ? 'on' : ''}">${n}</button>`).join('')}</div>`, 'Irrational ratios (√2:2, e:π) never realign on their own: use the convergence flag.')}
-      ${ctl('Pivot modulation', `<div class="chips"><button data-pivot="1.5">Triplet 8th → 8th (×3/2)</button><button data-pivot="0.6666666666666666">8th → triplet 8th (×2/3)</button><button data-pivot="1.3333333333333333">Dotted 8th → quarter (×4/3)</button><button data-pivot="0.75">Quarter → dotted 8th (×3/4)</button><button data-pivot="1.25">Quintuplet 16th → 16th (×5/4)</button></div>`, 'Elliott Carter: a note value before the change becomes the new pulse.')}
-      ${ctl('Phase twin', `<button data-act="twin">Make a twin at +0.5%</button>`, 'Copies this lane to the first empty pad, 0.5% faster and panned opposite (Reich, "It\'s Gonna Rain").')}
+      ${ctl('Quick ratios', `<div class="chips">${ratios.map(([v, n]) => `<button data-ratio="${v}" class="${Math.abs(l.tempo - v) < 1e-9 ? 'on' : ''}" title="Run this lane at ${n} of the host tempo">[${n}]</button>`).join('')}</div>`, 'Irrational ratios (√2:2, e:π) never realign on their own: use the convergence flag.')}
+      ${ctl('Pivot modulation', `<div class="chips"><button data-pivot="1.5" title="Multiply this lane's tempo: Triplet 8th → 8th (×3/2)">[Triplet 8th → 8th (×3/2)]</button><button data-pivot="0.6666666666666666" title="Multiply this lane's tempo: 8th → triplet 8th (×2/3)">[8th → triplet 8th (×2/3)]</button><button data-pivot="1.3333333333333333" title="Multiply this lane's tempo: Dotted 8th → quarter (×4/3)">[Dotted 8th → quarter (×4/3)]</button><button data-pivot="0.75" title="Multiply this lane's tempo: Quarter → dotted 8th (×3/4)">[Quarter → dotted 8th (×3/4)]</button><button data-pivot="1.25" title="Multiply this lane's tempo: Quintuplet 16th → 16th (×5/4)">[Quintuplet 16th → 16th (×5/4)]</button></div>`, 'Elliott Carter: a note value before the change becomes the new pulse.')}
+      ${ctl('Phase twin', `<button data-act="twin">[Make a twin at +0.5%]</button>`, 'Copies this lane to the first empty pad, 0.5% faster and panned opposite (Reich, "It\'s Gonna Rain").')}
       ${ctl('Length in seconds', num('spanSec', 0, 120, 0.001) + '<span style="color:var(--mute)">s (0 = off)</span>', 'Eno-style loops whose length ignores bars entirely.')}
-      ${l.tempoMap ? ctl('Tempo staircase', `<span class="mono">${l.tempoMap.map(s => 'bar ' + (s.bar + 1) + ' ×' + s.m).join(' · ')}</span><button data-act="nostair">Remove</button>`) : ctl('Tempo staircase', `<button data-act="stair">Add Ives staircase</button>`, 'Steps the tempo up every 4 bars: ×1, 1.25, 1.5, 1.875, 2.25, 2.75.')}
+      ${l.tempoMap ? ctl('Tempo staircase', `<span class="mono">${l.tempoMap.map(s => 'bar ' + (s.bar + 1) + ' ×' + s.m).join(' · ')}</span><button data-act="nostair">[Remove]</button>`) : ctl('Tempo staircase', `<button data-act="stair">[Add Ives staircase]</button>`, 'Steps the tempo up every 4 bars: ×1, 1.25, 1.5, 1.875, 2.25, 2.75.')}
     </div>`;
   } else if (S.tab === 'sound') {
     h = head + `<div class="rows">
-      ${ctl('Sound', `<select data-k="sound">${sounds.map((s, i) => `<option value="${i}"${l.sound === i ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><label><button data-act="file">Load file…</button></label><input type="file" id="file" accept="audio/*" multiple hidden>`, 'Or drop an audio file on a lane. Files over 30 s use the first 30 s.')}
-      ${ctl('Keep across presets', `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="keepSnd"${S.kit[S.sel].locked ? ' checked' : ''}> Keep this sound in lane ${S.sel + 1} when I change preset</label><button data-act="unlock-all">Release all lanes</button>`, 'Loading a sample or picking a sound turns this on. Lanes are always in the same order: kick, snare, rim, clap, hat, low perc, high perc, bell or cymbal.')}
-      ${ctl('Name', txt('name', 'Lane name'))}
-      ${ctl('Level', rng('level', 0, 1, 0.01, FMT.level))}
-      ${ctl('Pan', rng('pan', -1, 1, 0.01, FMT.pan))}
-      ${ctl('Tune', rng('tune', -24, 24, 0.01, FMT.tune))}
-      ${ctl('Decay', rng('decay', 0.03, 1, 0.01, FMT.decay))}
-      ${ctl('Low-pass filter', rng('cutoff', 0, 1, 0.01, FMT.cutoff))}
+      ${ctl('Sound', `<span style="color:var(--ink2)">${esc((sounds[l.sound] || sounds[0]).name)}${S.kit[S.sel].locked ? ' · kept across presets' : ''}</span>`, 'Change it with ‹ › on the lane, or pick and load samples in KIT below.')}
+    ${ctl('Name', txt('name', 'Lane name'))}
+      ${mac('Level', 'level', 0, 1, 0.01, FMT.level)}
+      ${mac('Pan', 'pan', -1, 1, 0.01, FMT.pan)}
+      ${mac('Tune', 'tune', -24, 24, 0.01, FMT.tune)}
+      ${mac('Decay', 'decay', 0.03, 1, 0.01, FMT.decay)}
+      ${mac('Low-pass filter', 'cutoff', 0, 1, 0.01, FMT.cutoff)}
     </div>`;
   }
   $('pane').innerHTML = h;
+  $('pane').querySelectorAll('input[type=range]').forEach(paintRange);
+}
+/** Fill a slider's thin bar with the accent: from the left, or from the centre for bipolar ranges such as pan. */
+function paintRange(el) {
+  const lo = +el.min, hi = +el.max, v = +el.value, p = (v - lo) / (hi - lo) * 100;
+  const c = lo < 0 && hi > 0 ? (0 - lo) / (hi - lo) * 100 : 0;
+  el.style.setProperty('--a', Math.min(c, p) + '%'); el.style.setProperty('--b', Math.max(c, p) + '%');
 }
 const STRUCT = new Set(['mode', 'morph.on', 'len', 'reset.policy', 'sound', 'coincidence', 'div']);
 function onCtl(e) {
@@ -2903,10 +3092,13 @@ function onCtl(e) {
     if (out) out.textContent = k === 'prob' || k === 'vel' ? Math.round(v * 100) + '%' : k === 'nudge' ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : (v > 0 ? '+' : '') + v + ' st';
   }
 }
-$('pane').addEventListener('input', onCtl);
+$('pane').addEventListener('input', e => { if (e.target.type === 'range') paintRange(e.target); onCtl(e); });
+$('pane').addEventListener('dblclick', e => {
+  const r = e.target.closest('input[type=range][data-def]'); if (!r) return;
+  r.value = r.dataset.def; paintRange(r);
+  r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true }));
+});
 $('pane').addEventListener('change', e => {
-  if (e.target.id === 'file') { if (e.target.files.length) loadSamples([...e.target.files], S.sel); e.target.value = ''; return; }
-  if (e.target.id === 'keepSnd') { S.kit[S.sel] = { locked: e.target.checked, sound: S.lanes[S.sel].sound }; save(); renderLanes(); return; }
   if (e.target.dataset.k === 'sound') lockSlot(S.sel, +e.target.value);
   onCtl(e);
 });
@@ -3034,8 +3226,10 @@ async function askDelete(id) {
 }
 $('write').onclick = doWrite;
 $('copy').onclick = doCopy;
-$('prev').onclick = () => { const l = browserList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 && l.length ? l[(k - 1 + l.length) % l.length].id : S.preset - 1); };
-$('next').onclick = () => { const l = browserList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 && l.length ? l[(k + 1) % l.length].id : S.preset + 1); };
+/** ‹ › step through the list open in the browser; a list of one steps through every factory preset instead. */
+function stepList() { const l = browserList(); return l.length > 1 && l.some(p => p.id === S.preset) ? l : LIB.filter(p => !p.user && !p.init); }
+$('prev').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k - 1 + l.length) % l.length].id : l[l.length - 1].id); };
+$('next').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k + 1) % l.length].id : l[0].id); };
 $('play').onclick = play;
 $('restart').onclick = () => seek(0);
 $('bpm').addEventListener('change', e => setBpm(e.target.value));
@@ -3060,18 +3254,22 @@ document.addEventListener('keydown', e => {
   if (!$('modal').hidden) return;
   if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
   if (e.code === 'Space') { e.preventDefault(); play(); }
+  else if (e.key === 'ArrowLeft' && !e.altKey && !e.metaKey && !e.ctrlKey) { e.preventDefault(); $('prev').click(); }
+  else if (e.key === 'ArrowRight' && !e.altKey && !e.metaKey && !e.ctrlKey) { e.preventDefault(); $('next').click(); }
 });
 
-// logo mark
-(function () {
-  const g = $('logo'); let s = '<rect width="38" height="38" rx="7" fill="#0B0F0D"/>';
-  for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) {
-    const a = Math.round(3 + 2.6 * Math.sin(c / 8 * 2 * Math.PI)), b = Math.round(3 - 2.6 * Math.sin(c / 5.33 * 2 * Math.PI + 0.6));
-    const col = r === a && r === b ? '#F0D23C' : r === a ? '#3CF08F' : r === b ? '#3CD9F0' : '#1D2A24';
-    s += `<rect x="${3 + c * 3.5 + Math.floor(c / 3) * 0.9}" y="${7 + r * 3.5}" width="2.8" height="2.8" rx="0.6" fill="${col}"/>`;
-  }
-  g.innerHTML = s;
-})();
+// ---------- kit section ----------
+$('file').addEventListener('change', e => { if (e.target.files.length) loadSamples([...e.target.files], e.target.files.length > 1 ? 0 : S.sel); e.target.value = ''; });
+$('drop').addEventListener('click', () => $('file').click());
+$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+$('krows').addEventListener('change', e => {
+  const k = e.target.closest('[data-ksnd]'); if (!k) return;
+  const i = +k.dataset.ksnd, v = +k.value;
+  edit(() => { S.lanes[i].sound = v; lockSlot(i, v); });
+  toast(`Lane ${i + 1}: ${sounds[v].name}, kept across presets.`);
+});
+$('krows').addEventListener('click', e => { const b = e.target.closest('[data-klock]'); if (b) toggleKeep(+b.dataset.klock); });
+$('unlockAll').onclick = () => { S.kit.forEach(k => { k.locked = false; }); save(); renderLanes(); renderPane(); toast('All lanes released: presets choose their own sounds again.'); };
 
 // ---------- start ----------
 const saved = load();
