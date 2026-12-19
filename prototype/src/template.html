@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polly Selecta prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab instrument for rhythm: precise, calm, a little nocturnal
+   IDEA: an oscilloscope bench: lanes are traces, realignment is the trigger point
+   PICTURE: the live grid/circle display is the page; everything else is the instrument's controls
+   COLOUR and TYPE: Oscilloscope palette (phosphor green, cyan, lime, amber on #0B0F0D); Inter + JetBrains Mono for readouts
+   LAYOUT: header strip, forecast bar, lanes + display, tabbed parameter panel below (Pullup Selecta hybrid) */
+:root{color-scheme:dark;--bg:#0B0F0D;--panel:#111814;--panel2:#16201b;--off:#1D2A24;--ring:#2A3D34;--ink:#D8F5E6;--mute:#6F9484;
+--rhythm:#3CF08F;--meter:#3CD9F0;--tempo:#B6F03C;--sync:#F0D23C;--base:#D8F5E6;--row:36px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;position:relative;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--panel2);border:1px solid var(--ring);border-radius:7px;padding:6px 11px;cursor:pointer;min-height:34px}
+button:hover{border-color:var(--mute)}button.on{border-color:var(--rhythm);color:var(--rhythm)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--meter);outline-offset:1px}
+select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--ring);border-radius:7px;padding:6px 8px;min-height:34px}
+input[type=number]{width:84px}input[type=text]{width:130px}
+input[type=range]{accent-color:var(--rhythm);width:150px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--ring)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand b{font-weight:600;font-size:16px;letter-spacing:.02em}.brand small{color:var(--mute);display:block;font-size:12px}
+.grp{display:flex;align-items:center;gap:6px}
+#play{min-width:78px}#preset{max-width:220px}
+.fc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--ring)}
+.fc .big{font-size:18px;font-weight:500}.fc .big em{font-style:normal;color:var(--sync)}
+.fc .sub{color:var(--mute)}
+.fc .grp{margin-left:auto}
+.fc.flash{box-shadow:inset 0 0 0 2px var(--sync)}
+main.stage{display:grid;grid-template-columns:410px minmax(0,1fr);border-bottom:1px solid var(--ring)}
+.lanes{border-right:1px solid var(--ring);padding-top:24px}.lane .nm{font-size:14px}
+.lane{display:grid;grid-template-columns:10px minmax(0,1fr) 92px 92px auto;align-items:center;gap:6px;height:var(--row);padding:0 8px 0 10px;cursor:pointer;border-left:2px solid transparent}
+.lane:hover{background:var(--panel)}
+.lane.sel{background:var(--panel2);border-left-color:var(--ink)}
+.lane.empty .nm{color:var(--mute)}
+.lane.drop{outline:1px dashed var(--sync)}
+.dot{width:9px;height:9px;border-radius:50%}
+.nmw{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.ph{color:var(--mute);font-size:10px;white-space:nowrap;overflow:hidden}
+.rsel{min-height:26px;height:26px;padding:0 4px;font-size:12px;border-radius:5px;width:92px}
+#presetBtn{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{position:absolute;left:16px;right:16px;top:58px;z-index:20;background:var(--panel);border:1px solid var(--mute);border-radius:10px;padding:10px;max-width:980px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.pbtop{display:flex;gap:8px;margin-bottom:8px}.pbtop input{flex:1;width:auto}
+.pbcols{display:grid;grid-template-columns:150px 210px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;height:min(62vh,560px)}
+.pbc{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--ring);padding-right:6px}.pbl{border:0}
+.pbc button{flex:none;text-align:left;border:0;background:none;padding:7px 9px;min-height:32px;border-radius:6px;display:flex;justify-content:space-between;gap:8px}
+.pbc button:hover{background:var(--panel2)}.pbc button.on{background:var(--panel2);color:var(--rhythm)}
+.pbc button span{color:var(--mute);font-size:12px}
+.pbl button{flex-direction:column;align-items:flex-start;gap:2px}.pbl button b{font-weight:500}.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
+.pbh{color:var(--mute);padding:8px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}.tag{font-size:12px;border:1px solid var(--ring);border-radius:4px;padding:2px 7px;color:var(--mute)}
+.notes .src a{color:var(--meter)}
+
+.ms{display:flex;gap:2px}
+.ms button{min-height:20px;padding:0 5px;font-size:11px;border-radius:4px;line-height:18px}
+.ms button.on.m{color:#ff8a7a;border-color:#ff8a7a}.ms button.on.s{color:var(--sync);border-color:var(--sync)}
+.fig{position:relative;min-height:calc(var(--row)*8 + 34px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{padding:0 16px 20px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--ring);margin-bottom:14px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--rhythm)}
+.ptitle{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.ptitle h2{font-size:16px;font-weight:600;margin:0}.ptitle span{color:var(--mute)}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 24px}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl label{color:var(--mute);font-size:12px}
+.ctl .line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ctl .help{color:var(--mute);font-size:12px;max-width:46ch}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.steps button{width:34px;height:34px;min-height:34px;padding:0;border-radius:5px;background:var(--off);border-color:var(--off);font-size:10px;color:var(--mute);position:relative}
+.steps button.v1{background:color-mix(in srgb,var(--c) 70%,var(--bg))}.steps button.v2{background:var(--c);color:var(--bg)}
+.steps button.g{border-color:var(--mute)}
+.steps button.pick{outline:2px solid var(--ink);outline-offset:1px}
+.steps button .sub{position:absolute;right:2px;top:1px;font-size:9px}
+.steps button.cur{box-shadow:0 0 0 2px var(--sync)}
+.steps button.cov{opacity:.3;border-style:dashed;border-color:var(--ring)}
+.steps button .nud{position:absolute;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--sync)}
+.notes{max-width:76ch}.notes p{margin:0 0 10px}.notes b{color:var(--meter);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:30px;padding:3px 9px;font-size:13px}
+footer{padding:10px 16px 26px;color:var(--mute);font-size:12px}
+kbd{border:1px solid var(--ring);border-radius:4px;padding:0 4px;font-size:11px}
+@media(max-width:900px){main.stage{grid-template-columns:330px minmax(0,1fr)}.lane{grid-template-columns:10px minmax(0,1fr) 78px 78px auto}.rsel{width:78px}}
+@media(max-width:760px){main.stage{grid-template-columns:150px minmax(0,1fr)}.lane{grid-template-columns:8px minmax(0,1fr) auto}.lane .ph,.lane .rsel{display:none}.fc .grp{margin-left:0}.pbcols{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:72vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.fc.flash{box-shadow:none}}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--mute);border-radius:12px;padding:20px 22px;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.mbox h2{margin:0 0 8px;font-size:18px;font-weight:600}.mbox p{margin:0 0 14px;color:var(--mute);line-height:1.45}
+.mbox label{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}.mbox label span{font-size:12px;color:var(--mute)}.mbox label input{width:100%}
+.mbtns{display:flex;justify-content:flex-end;gap:8px}
+button.primary{background:var(--rhythm);color:var(--bg);border-color:var(--rhythm);font-weight:600}
+button.primary.danger{background:#ff8a7a;border-color:#ff8a7a}
+#write.on{border-color:var(--sync);color:var(--sync)}
+.urow{display:flex;gap:4px;align-items:stretch}.urow>button:first-child{flex:1;min-width:0}.udel{flex:none;width:36px;padding:0;color:var(--mute)}.udel:hover{color:#ff8a7a;border-color:#ff8a7a}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg id="logo" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"></svg><div><b>Polly Selecta</b><small>Phase 0 browser prototype</small></div></div>
+  <div class="grp"><button id="prev" aria-label="Previous preset">‹</button><button id="presetBtn" aria-haspopup="true" aria-expanded="false"><span id="presetName">Presets</span> ▾</button><button id="next" aria-label="Next preset">›</button><button id="write" title="Save your changes to this user preset (Ctrl+S)">Write</button><button id="copy" title="Copy this preset into User so you can change it">Copy</button></div>
+  <div class="grp"><button id="play">Play</button><button id="restart" title="Back to bar 1">⟲ Bar 1</button><span class="mono" id="pos">1.1</span></div>
+  <div class="grp"><label for="bpm" class="sub" style="color:var(--mute)">BPM</label><input id="bpm" type="number" min="30" max="300" step="1" value="112"></div>
+  <div class="grp"><button id="vGrid" class="on">Grid</button><button id="vCircle">Circle</button><select id="win" aria-label="Bars shown"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></div>
+</header>
+<div class="pb" id="pb" hidden>
+  <div class="pbtop"><input type="text" id="pbQ" placeholder="Search presets, genres, origins" aria-label="Search presets"><button id="pbClose" aria-label="Close">✕</button></div>
+  <div class="pbcols"><div class="pbc" id="pbG"></div><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+</div>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h2 id="mTitle"></h2><p id="mText"></p>
+  <label id="mNameWrap"><span>Name</span><input type="text" id="mName" maxlength="60" autocomplete="off"></label>
+  <div class="mbtns"><button id="mCancel">Cancel</button><button id="mOk" class="primary"></button></div>
+</div></div>
+<section class="fc" id="fc">
+  <div><div class="big" id="fcFull">Press Play</div><div class="sub" id="fcPart"></div><div class="sub" id="toast" role="status" style="color:var(--sync)"></div></div>
+  <div class="grp"><button id="jump" title="Jump to one bar before the next full realignment">Jump to realignment</button>
+  <label for="cvBar" style="color:var(--mute)">Converge at bar</label><input id="cvBar" type="number" min="1" step="1" value="9" style="width:70px"><button id="cvGo">Set flag</button><button id="cvClear" title="Clear all lane offsets">Clear</button></div>
+</section>
+<main class="stage">
+  <div class="lanes" id="lanes"></div>
+  <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+</main>
+<section class="panel">
+  <nav class="tabs" id="tabs"></nav>
+  <div id="pane"></div>
+</section>
+<footer>Drop an audio file on a lane to load it (first 30 s are used). Click grid cells or step buttons to toggle hits, <kbd>Shift</kbd>-click to accent, right-click a step button for tuplets and probability. <kbd>Space</kbd> plays and pauses, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. Sounds are synthesized placeholders.</footer>
+<script>
+/*__ENGINE__*/
+/*__KIT__*/
+/*__PRESETS__*/
+/*__ATLAS__*/
+/*__REPORT__*/
+/*__MORE__*/
+/*__SIXTEEN__*/
+/*__LIBRARY__*/
+/*__APP__*/
+</script>
+</body>
+</html>
