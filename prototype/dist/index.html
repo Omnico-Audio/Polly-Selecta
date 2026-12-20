@@ -9,9 +9,9 @@
 <style>
 /* Selecta family look (Matrix Pastel), per the Selecta sequencer family development brief.
    Shared: tokens, monospaced type, bracketed controls, top row / preset row / status line / grid / key + panel toggles / macros / kit.
-   Polly Selecta's own: phosphor accent, the realignment colour, tuplet brackets, cycle-start ticks, the circle view and the forecast. */
+   Polly Selecta's own: amethyst accent, circle hits, the realignment colour, tuplet brackets, cycle-start ticks, the circle view and the forecast. */
 :root{color-scheme:dark;--bg:#070807;--panel:#0D0E0B;--ink:#E8E6DA;--ink2:#BDBBAF;--mute:#6A6B60;--faint:#1A1B17;--beat:#34362E;--track:#171814;
---acc:#8FE08A;--sync:#F2D27A;--warn:#F09A86;--lw:330px;--row:40px}
+--acc:#A98BDB;--sync:#F2D27A;--warn:#F09A86;--lw:330px;--row:40px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
@@ -54,7 +54,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 .lane{display:flex;align-items:center;gap:7px;height:var(--row);padding-right:12px;cursor:pointer}
 .lane.sel{background:var(--panel)}
 .lane.drop{outline:1px dashed var(--acc);outline-offset:-1px}
-.mk{width:6px;height:6px;background:var(--c);flex:none}
+.mk{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
 .lane.empty .mk{opacity:.35}
 .nmw{display:flex;flex-direction:column;flex:1;line-height:1.2;overflow:hidden}
 .nm{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -87,7 +87,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 .panel{margin-top:22px;border-top:1px solid var(--faint);padding-top:20px}
 .ptitle{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 16px}
 .ptitle h2{font-size:13px;font-weight:700;margin:0;letter-spacing:.02em}
-.ptitle span{font-size:11px;color:var(--mute)}
+.ptitle span{font-size:11px;color:var(--mute)}.ptitle .sp{flex:1}
 .ptitle .mk{display:inline-block;margin-right:4px}
 .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px 28px}
 .ctl{display:flex;flex-direction:column;gap:6px}
@@ -108,13 +108,13 @@ input[type=range]:active::-webkit-slider-thumb{background:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:0 10px}
 .chips button{padding:4px 0;min-height:28px}
 .steps{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:18px}
-.steps button{width:30px;height:30px;min-height:30px;padding:0;background:var(--faint);font-size:10px;color:var(--mute);position:relative}
+.steps button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;background:var(--faint);font-size:10px;color:var(--mute);position:relative}
 .steps button.v1{background:color-mix(in srgb,var(--c) 55%,var(--bg));color:var(--bg)}.steps button.v2{background:var(--c);color:var(--bg)}
 .steps button.g{box-shadow:inset 0 -2px 0 var(--ink2)}
-.steps button.pick{outline:1px solid var(--ink);outline-offset:1px}
+.steps button.pick{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
 .steps button .sub{position:absolute;right:2px;top:1px;font-size:9px}
 .steps button.cur{box-shadow:0 0 0 1px var(--acc)}
-.steps button.cov{opacity:.3;background:transparent;outline:1px dashed var(--beat);outline-offset:-1px}
+.steps button.cov{opacity:.3;background:transparent;box-shadow:inset 0 0 0 1px var(--beat)}
 .steps button .nud{position:absolute;bottom:2px;width:3px;height:3px;margin-left:-1.5px;background:var(--ink)}
 .notes{max-width:78ch}.notes p{margin:0 0 10px;color:var(--ink2)}.notes b{color:var(--ink);font-weight:500}
 .notes .src a{color:var(--ink2)}
@@ -122,12 +122,9 @@ input[type=range]:active::-webkit-slider-thumb{background:var(--acc)}
 .tags span::before{content:'· ';color:var(--beat)}.tags span:first-child::before{content:''}
 
 /* 7. kit */
-.kit{margin-top:30px;border-top:1px solid var(--faint);padding-top:18px}
-.khead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
-#drop{border:1px dashed var(--beat);padding:14px 16px;margin-top:10px;cursor:pointer;font-size:12px;color:var(--mute)}
+#drop{border:1px dashed var(--beat);padding:14px 16px;margin:0 0 16px;cursor:pointer;font-size:12px;color:var(--mute)}
 #drop b{color:var(--ink);font-weight:500}
 #drop.over,#drop:focus-visible{border-color:var(--acc);outline:0}
-#kitsum{font-size:11px;color:var(--mute);margin:10px 0}
 .krows{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 28px}
 .krow{display:flex;align-items:center;gap:9px;min-height:36px}
 .krow .nm{width:92px;flex:none;font-size:12px}
@@ -196,7 +193,7 @@ button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
     <div class="fig" id="fig"><canvas id="cv" aria-label="Pattern display. Click a step to toggle it, drag a hit up or down for velocity, right-click to edit the step."></canvas></div>
   </section>
   <div class="foot">
-    <span class="legend" id="legend">square size = velocity · dotted trail = sound length · bracket = tuplet · tick = cycle start · amber = lanes realigning</span>
+    <span class="legend" id="legend">circle size = velocity · dotted trail = sound length · bracket = tuplet · tick = cycle start · amber = lanes realigning</span>
     <span class="sp"></span>
     <nav id="tabs" aria-label="Panels"></nav>
   </div>
@@ -212,12 +209,7 @@ button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
 
   <section class="panel" aria-label="Lane settings"><div id="pane"></div></section>
 
-  <section class="kit" aria-label="Kit">
-    <div class="khead"><span class="lab">KIT</span><span class="sp"></span><button id="unlockAll" title="Let every preset choose its own sounds again">[Release all lanes]</button></div>
-    <div id="drop" tabindex="0" role="button" title="Drop one sample on a lane, or up to 8 at once to fill lanes in filename order"><b>[+] Drop samples</b> · one file, or up to 8 at once to fill lanes in filename order · WAV, AIFF, FLAC, MP3 or OGG, first 30 s · or click to choose files for the selected lane<input type="file" id="file" accept="audio/*" multiple hidden></div>
-    <div id="kitsum">Synthesised starter kit, so every preset plays before you load anything. Lanes always run kick, snare, rim, clap, hat, low perc, high perc, bell; a sample you load stays in its lane when you change preset.</div>
-    <div class="krows" id="krows"></div>
-  </section>
+  <input type="file" id="file" accept="audio/*" multiple hidden>
 
   <footer>Click a step to toggle it, <kbd>Shift</kbd>-click to accent, drag a hit up or down for velocity (<kbd>Shift</kbd> for fine), right-click a step for tuplets, nesting, nudge and probability. Double-click a slider to reset it. <kbd>Space</kbd> plays and stops, <kbd>←</kbd> <kbd>→</kbd> change preset, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Ctrl</kbd>+<kbd>S</kbd> writes. Sounds are synthesised placeholders until you load samples.</footer>
 </div>
@@ -2372,7 +2364,7 @@ const LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Extreme'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Selecta family tokens (Matrix Pastel) plus Polly Selecta's accent and realignment colour.
-const COL = { acc: '#8FE08A', sync: '#F2D27A', ink: '#E8E6DA', ink2: '#BDBBAF', mute: '#6A6B60', faint: '#1A1B17', beat: '#34362E', track: '#171814', bg: '#070807', panel: '#0D0E0B', off: '#1A1B17', ring: '#34362E' };
+const COL = { acc: '#A98BDB', sync: '#F2D27A', ink: '#E8E6DA', ink2: '#BDBBAF', mute: '#6A6B60', faint: '#1A1B17', beat: '#34362E', track: '#171814', bg: '#070807', panel: '#0D0E0B', off: '#1A1B17', ring: '#34362E' };
 /** One colour per lane in lane order, the family's Bank A row colours, so a kick looks the same in every Selecta. */
 const ROWC = ['#F09A86', '#EBB487', '#D9C27A', '#B7C784', '#93D8CA', '#93B6DD', '#AECDA4', '#DDA7B8'];
 const CONCEPT_NAME = { rhythm: 'Polyrhythm', meter: 'Polymeter', tempo: 'Polytempo', base: 'Plain bar' };
@@ -2641,7 +2633,7 @@ function stepSound(i, d) {
 function toggleKeep(i) {
   const k = S.kit[i];
   S.kit[i] = k && k.locked ? { locked: false, sound: null } : { locked: true, sound: S.lanes[i].sound };
-  save(); renderLanes();
+  save(); renderLanes(); if (S.tab === 'kit') renderPane();
   toast(S.kit[i].locked ? `Lane ${i + 1} keeps ${sounds[S.lanes[i].sound].name} when you change preset.` : `Lane ${i + 1} released: presets choose its sound again.`);
 }
 function renderKit() {
@@ -2676,7 +2668,7 @@ $('lanes').addEventListener('click', e => {
 });
 
 // drag and drop samples onto lanes
-['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); const r = e.target.closest && e.target.closest('.lane'); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); if (r) r.classList.add('drop'); $('drop').classList.toggle('over', !!(e.target.closest && e.target.closest('#drop'))); }));
+['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); const r = e.target.closest && e.target.closest('.lane'); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); if (r) r.classList.add('drop'); const dz = $('drop'); if (dz) dz.classList.toggle('over', !!(e.target.closest && e.target.closest('#drop'))); }));
 function dropTarget(e) {
   const r = e.target.closest && e.target.closest('.lane');
   if (r) return +r.dataset.i;
@@ -2684,7 +2676,7 @@ function dropTarget(e) {
   return 0;
 }
 document.addEventListener('drop', e => {
-  e.preventDefault(); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); $('drop').classList.remove('over');
+  e.preventDefault(); document.querySelectorAll('.lane.drop').forEach(x => x.classList.remove('drop')); if ($('drop')) $('drop').classList.remove('over');
   const files = [...((e.dataTransfer && e.dataTransfer.files) || [])];
   if (files.length) loadSamples(files, e.target.closest && e.target.closest('#drop') ? (files.length > 1 ? 0 : S.sel) : dropTarget(e));
 });
@@ -2752,17 +2744,19 @@ function ringBeats(l, st) {
   const sec = s.data.length / s.sr / rate * (l.decay < 0.999 ? l.decay : 1);
   return sec * S.bpm / 60;
 }
-function hitSquare(x, cy, size, c, a, cur) {
-  ctx.fillStyle = alpha(c, a); ctx.fillRect(Math.round(x), Math.round(cy - size / 2), size, size);
-  if (cur) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.strokeRect(Math.round(x) - 1.5, Math.round(cy - size / 2) - 1.5, size + 3, size + 3); }
+/** A hit: a circle centred on its onset, its diameter set by velocity (Polly Selecta's shape; Pullup uses squares, Nodal triangles). */
+function hitDot(x, cy, size, c, a, cur) {
+  ctx.fillStyle = alpha(c, a); ctx.beginPath(); ctx.arc(x, cy, size / 2, 0, Math.PI * 2); ctx.fill();
+  if (cur) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, cy, size / 2 + 2.5, 0, Math.PI * 2); ctx.stroke(); }
 }
+function emptyDot(x, cy, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, cy, 1.6, 0, Math.PI * 2); ctx.fill(); }
 function trail(x0, x1, cy, c) {
   if (x1 - x0 < 4) return;
   ctx.fillStyle = alpha(c, 0.55);
   for (let x = x0 + 3; x < x1; x += 5) ctx.fillRect(Math.round(x), cy - 1, Math.min(2, x1 - x), 2);
 }
 /**
- * A tuplet: a thin bracket with its ratio over the cell, and one square per hit at its true time,
+ * A tuplet: a thin bracket with its ratio over the cell, and one circle per hit at its true time,
  * smaller for the inner hits. Nested splits get a second, fainter bracket inside their part.
  */
 function drawTuplet(st, xa, y, cw, slot, c, a0, X, b0, d, rate, ring, x1) {
@@ -2789,14 +2783,14 @@ function drawTuplet(st, xa, y, cw, slot, c, a0, X, b0, d, rate, ring, x1) {
     for (let k = 0; k < m; k++) {
       const hx = px + k * part / m + nx, inner = j || k;
       const size = Math.max(3, Math.min(sizeOf(inner ? v * 0.8 : v), part / m - 1.5));
-      if (j === n - 1 && k === m - 1) trail(hx + size, Math.min(x1, hx + (X(b0 + ring) - X(b0))), cy, c);
-      hitSquare(hx, cy, size, c, a0, false);
+      if (j === n - 1 && k === m - 1) trail(hx + size / 2, Math.min(x1, hx + (X(b0 + ring) - X(b0))), cy, c);
+      hitDot(hx, cy, size, c, a0, false);
     }
   }
   ctx.textAlign = 'left';
 }
 function drawGrid(now, fl) {
-  const W = S.win * 4, ws = Math.floor(now / W) * W, we = ws + W, x0 = 6, x1 = CW - 6;
+  const W = S.win * 4, ws = Math.floor(now / W) * W, we = ws + W, x0 = 10, x1 = CW - 10;
   const X = b => x0 + (b - ws) / W * (x1 - x0), pxBeat = (x1 - x0) / W;
   ctx.font = '10px JetBrains Mono, ui-monospace, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   for (let b = ws; b < we; b++) {
@@ -2828,20 +2822,20 @@ function drawGrid(now, fl) {
       hitBoxes.push({ x: xa, w: Math.max(8, span > 1 ? cw : slot), y, li, idx: ev.idx });
       if (!st.v) {
         const onBeat = Math.abs(ev.b - Math.round(ev.b)) < 1e-6;
-        ctx.fillStyle = onBeat ? COL.beat : COL.faint; ctx.fillRect(Math.round(xa), Math.round(cy) - 1, 3, 3);
+        emptyDot(xa, cy, onBeat ? COL.beat : COL.faint);
         continue;
       }
       later.push({ ev, xa, slot, cw, st, cur, span, n });
     }
-    // trails first, squares on top
+    // trails first, circles on top
     const a0 = !audible ? 0.3 : 1;
     for (const h of later) {
       const { ev, xa, slot, cw, st, cur, span, n } = h, ring = ringBeats(l, st), pa = (st.prob < 1 ? 0.45 : 1) * a0;
       if (span === 1 && n === 1 && !st.nest) {
         const v = velOf(st), size = Math.min(sizeOf(v), Math.max(3, slot - 1)), nx = (st.nudge || 0) * slot;
-        if (nx) { ctx.fillStyle = COL.beat; ctx.fillRect(Math.round(xa), Math.round(cy) - 1, 3, 3); }
-        trail(xa + nx + size, Math.min(x1, X(ev.b + ring)), cy, c);
-        hitSquare(xa + nx, cy, size, c, pa, cur);
+        if (nx) emptyDot(xa, cy, COL.beat);
+        trail(xa + nx + size / 2, Math.min(x1, X(ev.b + ring)), cy, c);
+        hitDot(xa + nx, cy, size, c, pa, cur);
       } else drawTuplet(st, xa, y, cw, slot, c, pa, X, ev.b, d, rate, ring, x1);
     }
   });
@@ -2910,7 +2904,7 @@ function frame(ts) {
 }
 function hitAt(e) {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  return { x, y, h: hitBoxes.find(b => x >= b.x - 2 && x <= b.x + b.w && y >= b.y && y < b.y + ROW) };
+  return { x, y, h: hitBoxes.find(b => x >= b.x - 8 && x <= b.x + b.w && y >= b.y && y < b.y + ROW) };
 }
 // Click toggles, drag a hit up or down for velocity (Shift for fine), right-click edits the step.
 let drag = null;
@@ -2951,8 +2945,8 @@ function toggleStep(li, idx, accent) {
 }
 
 // ---------- parameter panel ----------
-const TABS = [['notes', 'Notes'], ['pattern', 'Pattern'], ['rhythm', 'Rhythm'], ['meter', 'Meter'], ['tempo', 'Tempo'], ['sound', 'Sound']];
-const TAB_TIPS = { notes: 'Where this preset comes from, the numbers behind it and what to listen for', pattern: 'The selected lane\'s steps, tuplets, nudges, velocity and probability', rhythm: 'Polyrhythm: steps per beat, spans, additive groups, swing', meter: 'Polymeter: lane length, meter chains, reset policy, rotation', tempo: 'Polytempo: tempo ratio to the host, pivots, staircases', sound: 'The selected lane\'s level, pan, tune, decay and filter' };
+const TABS = [['notes', 'Notes'], ['pattern', 'Pattern'], ['rhythm', 'Rhythm'], ['meter', 'Meter'], ['tempo', 'Tempo'], ['sound', 'Sound'], ['kit', 'Kit']];
+const TAB_TIPS = { notes: 'Where this preset comes from, the numbers behind it and what to listen for', pattern: 'The selected lane\'s steps, tuplets, nudges, velocity and probability', rhythm: 'Polyrhythm: steps per beat, spans, additive groups, swing', meter: 'Polymeter: lane length, meter chains, reset policy, rotation', tempo: 'Polytempo: tempo ratio to the host, pivots, staircases', sound: 'The selected lane\'s level, pan, tune, decay and filter', kit: 'All eight lanes\' sounds in one place: pick, keep across presets, or drop in your own samples' };
 function renderTabs() { $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}" title="${TAB_TIPS[k]}">[${n}]</button>`).join(''); }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; renderPane(); } });
 const get = (o, path) => path.split('.').reduce((a, k) => a[k], o);
@@ -3002,9 +2996,9 @@ function renderPane() {
       ${ctl('Tuplet', `<select data-sk="sub">${Array.from({ length: 13 }, (_, i) => `<option value="${i + 1}"${n === i + 1 ? ' selected' : ''}>${i === 0 ? 'Single hit' : (i + 1) + ' hits'}</option>`).join('')}</select><span style="color:var(--mute)">across</span><select data-sk="span">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}"${sp === i + 1 ? ' selected' : ''}>${i + 1} step${i ? 's' : ''}</option>`).join('')}</select>`, `${n} in the space of ${sp} step${sp > 1 ? 's' : ''}. A tuplet across several steps silences the steps it covers.`)}
       ${ctl('Nested split', `<input type="text" data-sk="nest" placeholder="${Array(n).fill(1).join(',')}" value="${st.nest ? st.nest.join(',') : ''}" style="width:150px"><span class="mono" style="color:var(--mute)">${n} part${n > 1 ? 's' : ''}</span>`, `Split each of the ${n} parts again, e.g. ${n === 3 ? '5,5,6 (The Black Page)' : Array(n).fill(2).join(',')}. One number per part, 1 to 9.`)}<div class="help" id="nestErr" style="color:#ff8a7a"></div>
       ${macHtml({ label: 'Nudge', attr: 'data-sk', outAttr: 'data-sout', key: 'nudge', min: -0.5, max: 0.5, step: 0.01, value: st.nudge || 0, def: 0, out: pct(st.nudge || 0), help: 'Early or late by a share of the step. Drawn shifted against its slot in the grid.' })}
-      ${macHtml({ label: 'Velocity', attr: 'data-sk', outAttr: 'data-sout', key: 'vel', min: 0.1, max: 1, step: 0.01, value: velOf(st), def: st.v === 2 ? 1 : 0.72, out: Math.round(velOf(st) * 100) + '%', help: 'Low values make ghost notes. Drawn as the size of the square.' })}
+      ${macHtml({ label: 'Velocity', attr: 'data-sk', outAttr: 'data-sout', key: 'vel', min: 0.1, max: 1, step: 0.01, value: velOf(st), def: st.v === 2 ? 1 : 0.72, out: Math.round(velOf(st) * 100) + '%', help: 'Low values make ghost notes. Drawn as the size of the circle.' })}
       ${macHtml({ label: 'Pitch', attr: 'data-sk', outAttr: 'data-sout', key: 'pitch', min: -24, max: 24, step: 1, value: st.pitch || 0, def: 0, out: (st.pitch > 0 ? '+' : '') + (st.pitch || 0) + ' st', help: 'Added to the lane\'s tune for this step only.' })}
-      ${macHtml({ label: 'Probability', attr: 'data-sk', outAttr: 'data-sout', key: 'prob', min: 0.05, max: 1, step: 0.05, value: st.prob, def: 1, out: Math.round(st.prob * 100) + '%', help: 'Seeded, so the same bar always plays the same way. Faint squares have a chance below 100%.' })}</div>`;
+      ${macHtml({ label: 'Probability', attr: 'data-sk', outAttr: 'data-sout', key: 'prob', min: 0.05, max: 1, step: 0.05, value: st.prob, def: 1, out: Math.round(st.prob * 100) + '%', help: 'Seeded, so the same bar always plays the same way. Faint circles have a chance below 100%.' })}</div>`;
     } else h += `<div class="help" style="color:var(--mute)">Right-click a step for tuplets, nesting, nudge, velocity, pitch and probability.</div>`;
     h += `<div class="line" style="margin-top:18px;display:flex;gap:4px 14px;flex-wrap:wrap"><button data-act="clear" title="Remove every hit from this lane">[Clear lane]</button><button data-act="fill" title="Turn on every step">[Every step]</button><button data-act="shift-l" title="Move the pattern one step earlier">[Shift ←]</button><button data-act="shift-r" title="Move the pattern one step later">[Shift →]</button></div>`;
   } else if (S.tab === 'rhythm') {
@@ -3036,7 +3030,7 @@ function renderPane() {
     </div>`;
   } else if (S.tab === 'sound') {
     h = head + `<div class="rows">
-      ${ctl('Sound', `<span style="color:var(--ink2)">${esc((sounds[l.sound] || sounds[0]).name)}${S.kit[S.sel].locked ? ' · kept across presets' : ''}</span>`, 'Change it with ‹ › on the lane, or pick and load samples in KIT below.')}
+      ${ctl('Sound', `<span style="color:var(--ink2)">${esc((sounds[l.sound] || sounds[0]).name)}${S.kit[S.sel].locked ? ' · kept across presets' : ''}</span>`, 'Change it with ‹ › on the lane, or pick and load samples in the Kit panel.')}
     ${ctl('Name', txt('name', 'Lane name'))}
       ${mac('Level', 'level', 0, 1, 0.01, FMT.level)}
       ${mac('Pan', 'pan', -1, 1, 0.01, FMT.pan)}
@@ -3044,8 +3038,13 @@ function renderPane() {
       ${mac('Decay', 'decay', 0.03, 1, 0.01, FMT.decay)}
       ${mac('Low-pass filter', 'cutoff', 0, 1, 0.01, FMT.cutoff)}
     </div>`;
+  } else if (S.tab === 'kit') {
+    h = `<div class="ptitle"><h2>KIT</h2><span>Lanes always run kick, snare, rim, clap, hat, low perc, high perc, bell. A sound you pick or load here stays in its lane when you change preset.</span><span class="sp"></span><button id="unlockAll" title="Let every preset choose its own sounds again">[Release all lanes]</button></div>
+      <div id="drop" tabindex="0" role="button" title="Drop one sample on a lane, or up to 8 at once to fill lanes in filename order"><b>[+] Drop samples</b> · one file, or up to 8 at once to fill lanes in filename order · WAV, AIFF, FLAC, MP3 or OGG, first 30 s · or click to choose files for the selected lane (${esc(l.name)})</div>
+      <div class="krows" id="krows"></div>`;
   }
   $('pane').innerHTML = h;
+  if (S.tab === 'kit') renderKit();
   $('pane').querySelectorAll('input[type=range]').forEach(paintRange);
 }
 /** Fill a slider's thin bar with the accent: from the left, or from the centre for bipolar ranges such as pan. */
@@ -3260,16 +3259,18 @@ document.addEventListener('keydown', e => {
 
 // ---------- kit section ----------
 $('file').addEventListener('change', e => { if (e.target.files.length) loadSamples([...e.target.files], e.target.files.length > 1 ? 0 : S.sel); e.target.value = ''; });
-$('drop').addEventListener('click', () => $('file').click());
-$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
-$('krows').addEventListener('change', e => {
+$('pane').addEventListener('click', e => {
+  if (e.target.closest('#drop')) { $('file').click(); return; }
+  if (e.target.closest('#unlockAll')) { S.kit.forEach(k => { k.locked = false; }); save(); renderLanes(); renderPane(); toast('All lanes released: presets choose their own sounds again.'); return; }
+  const b = e.target.closest('[data-klock]'); if (b) toggleKeep(+b.dataset.klock);
+});
+$('pane').addEventListener('keydown', e => { if (e.target.id === 'drop' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click(); } });
+$('pane').addEventListener('change', e => {
   const k = e.target.closest('[data-ksnd]'); if (!k) return;
   const i = +k.dataset.ksnd, v = +k.value;
   edit(() => { S.lanes[i].sound = v; lockSlot(i, v); });
   toast(`Lane ${i + 1}: ${sounds[v].name}, kept across presets.`);
 });
-$('krows').addEventListener('click', e => { const b = e.target.closest('[data-klock]'); if (b) toggleKeep(+b.dataset.klock); });
-$('unlockAll').onclick = () => { S.kit.forEach(k => { k.locked = false; }); save(); renderLanes(); renderPane(); toast('All lanes released: presets choose their own sounds again.'); };
 
 // ---------- start ----------
 const saved = load();

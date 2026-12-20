@@ -38,13 +38,16 @@ async def main():
         print('next sound:', s0, '->', s1, kit); assert s1 != s0 and kit['locked']
         await pg.click('.lane[data-i="1"] [data-a=lock]'); await pg.wait_for_timeout(80)
         kit = await pg.evaluate("JSON.parse(localStorage.polyrmt2).kit[1]"); print('after L:', kit); assert not kit['locked']
-        # kit row keep button and select
+        # kit row keep button and select (in the Kit tab)
+        await pg.click('[data-tab=kit]'); await pg.wait_for_timeout(100)
+        assert await pg.is_visible('#drop'); print('kit tab shows drop box and', len(await pg.query_selector_all('.krow')), 'rows')
         await pg.select_option('[data-ksnd="2"]', '0'); await pg.wait_for_timeout(80)
         print('kit select:', (await lane(2))['sound'], await pg.inner_text('[data-klock="2"]'))
         # arrow keys change preset
         n0 = (await pg.inner_text('#presetName')).rstrip(' *'); await pg.click('body', position={'x': 5, 'y': 5}); await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(150)
         n1 = await pg.inner_text('#presetName'); print('arrow right:', n0, '->', n1); assert n0 != n1
         # every button has a tooltip
+        # a drop on the kit panel's box with one file goes to the selected lane
         missing = await pg.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.title&&!b.closest('.pb,.modal,.steps,#tabs')).map(b=>b.textContent)")
         print('buttons without tooltip:', missing)
         print(errs or 'no page errors'); await b.close()
