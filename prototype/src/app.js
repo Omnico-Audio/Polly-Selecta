@@ -838,40 +838,66 @@ $('pane').addEventListener('click', e => {
 
 // ---------- header controls ----------
 // ---------- preset browser ----------
-const B = { group: 'set', sub: 'Start here', q: '' };
-const GROUPS = [['user', 'User'], ['set', 'Collections'], ['tech', 'Technique'], ['genre', 'Genre'], ['origin', 'Origin'], ['level', 'Complexity'], ['all', 'All presets']];
-const tagOf = (p, g, v) => g === 'level' ? LEVELS[p.tags.level - 1] === v : (p.tags[g] || []).includes(v);
+const B = { group: 'all', sub: '', q: '', lv: new Set() };
+// Ways to browse. Start here, All and User are flat lists; the others pick a value in the left column.
+const GROUPS = [['all', 'All'], ['start', 'Start here'], ['set', 'Collections'], ['tech', 'Technique'], ['genre', 'Genre'], ['origin', 'Origin'], ['user', 'User']];
+const FLAT = new Set(['start', 'all', 'user']);
+const GTIP = { start: 'Eight short presets, one per idea, in the order to learn them', set: 'Hand-picked sets: Tool\'s twos and threes, 16-bar resolutions, artist studies and more', tech: 'By the timing idea a preset shows', genre: 'By musical style', origin: 'By where the rhythm comes from', all: 'Every factory preset', user: 'Presets you have written or copied, and the empty Init patch' };
+const tagOf = (p, g, v) => (p.tags[g] || []).includes(v);
+const lvOk = p => !B.lv.size || B.lv.has(p.tags.level);
+const firstLine = p => { const w = (p.notes && p.notes.what) || ''; const m = /^(.+?[.!?])(\s|$)/.exec(w); return (m ? m[1] : w).slice(0, 150); };
 function browserList() {
-  if (B.q) { const q = B.q.toLowerCase(); return LIB.filter(p => (p.name + ' ' + [...p.tags.set, ...p.tags.tech, ...p.tags.genre, ...p.tags.origin, LEVELS[p.tags.level - 1]].join(' ')).toLowerCase().includes(q)); }
-  if (B.group === 'all') return LIB.filter(p => !p.user && !p.init);
+  const factory = LIB.filter(p => !p.user && !p.init);
+  if (B.q) {
+    const q = B.q.toLowerCase();
+    return factory.filter(p => lvOk(p) && (p.name + ' ' + [...p.tags.set, ...p.tags.tech, ...p.tags.genre, ...p.tags.origin, LEVELS[p.tags.level - 1], firstLine(p)].join(' ')).toLowerCase().includes(q));
+  }
   if (B.group === 'user') return LIB.filter(p => p.user || p.init);
-  return LIB.filter(p => tagOf(p, B.group, B.sub));
+  if (B.group === 'start') return factory.filter(p => tagOf(p, 'set', 'Start here')).sort((x, y) => x.startOrder - y.startOrder);
+  if (B.group === 'all') return factory.filter(lvOk);
+  return factory.filter(p => lvOk(p) && tagOf(p, B.group, B.sub));
 }
+function subsOf(g) { return (CATS[g] || []).filter(v => v !== 'Start here').map(v => [v, LIB.filter(p => !p.user && lvOk(p) && tagOf(p, g, v)).length]).filter(([, n]) => n); }
 function renderBrowser() {
-  const subs = B.group === 'all' || B.group === 'user' ? [] : (B.group === 'level' ? LEVELS : CATS[B.group]).map(v => [v, LIB.filter(p => tagOf(p, B.group, v)).length]).filter(([, n]) => n);
+  const flat = FLAT.has(B.group) || !!B.q;
+  if (!flat && !subsOf(B.group).some(([v]) => v === B.sub)) B.sub = (subsOf(B.group)[0] || [''])[0];
   const list = browserList();
   const dots = lv => '●'.repeat(lv) + '○'.repeat(4 - lv);
-  $('pbG').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" class="${B.group === k && !B.q ? 'on' : ''}">${n}</button>`).join('');
-  $('pbS').innerHTML = B.q ? `<div class="pbh">Search results</div>` : subs.map(([v, n]) => `<button data-s="${esc(v)}" class="${B.sub === v ? 'on' : ''}">${esc(v)}<span>${n}</span></button>`).join('');
+  $('pbG').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" class="${B.group === k && !B.q ? 'on' : ''}" aria-pressed="${B.group === k && !B.q}" title="${GTIP[k]}">[${n}]</button>`).join('');
+  $('pbLv').innerHTML = `<span class="lab">LEVEL</span>` + LEVELS.map((n, i) => `<button data-lv="${i + 1}" class="${B.lv.has(i + 1) ? 'on' : ''}" aria-pressed="${B.lv.has(i + 1)}" title="Show only ${n.toLowerCase()} presets (pick several, or none for all)"><i>${dots(i + 1)}</i> ${n}</button>`).join('');
+  $('pbLv').hidden = B.group === 'start' || B.group === 'user';
+  $('pb').classList.toggle('flat', flat);
+  $('pbS').innerHTML = flat ? '' : subsOf(B.group).map(([v, n]) => `<button data-s="${esc(v)}" class="${B.sub === v ? 'on' : ''}">${esc(v)}<span>${n}</span></button>`).join('');
+  const heading = B.q ? `${list.length} result${list.length === 1 ? '' : 's'} for "${esc(B.q)}"` : B.group === 'start' ? 'New here? Play these in order: each adds one idea.' : B.group === 'user' ? 'Your presets. Factory presets are read-only; Copy one to change it.' : B.group === 'all' ? `${list.length} presets` : `${esc(B.sub)} · ${list.length}`;
+  let rows;
   if (B.group === 'user' && !B.q) {
     const when = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-    $('pbL').innerHTML = list.map(p => `<div class="urow"><button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${p.init ? 'Empty starting point · factory, read-only' : esc((p.from ? 'Copied from ' + p.from + ' · ' : 'Saved ') + when(p.created))}</span></button>${p.user ? `<button class="udel" data-del="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">✕</button>` : ''}</div>`).join('')
-      + (list.length < 2 ? '<div class="pbh">No presets of your own yet. Change any preset and press Write, or press Copy to make an editable copy.</div>' : '');
-    return;
-  }
-  $('pbL').innerHTML = list.length ? list.map(p => `<button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span><i title="${LEVELS[p.tags.level - 1]}">${dots(p.tags.level)}</i> ${esc([...p.tags.tech].slice(0, 2).join(', '))} · ${esc(p.tags.origin.join(', '))}</span></button>`).join('') : '<div class="pbh">No presets match.</div>';
+    rows = list.map(p => `<div class="urow"><button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${p.init ? 'Empty starting point · read-only' : esc((p.from ? 'Copied from ' + p.from + ' · ' : 'Saved ') + when(p.created))}</span></button>${p.user ? `<button class="udel" data-del="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">✕</button>` : ''}</div>`).join('')
+      + (list.length < 2 ? '<div class="pbh">No presets of your own yet. Change any preset and press [Write], or press [Copy] to make an editable copy.</div>' : '');
+  } else rows = list.length ? list.map((p, k) => `<button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${B.group === 'start' && !B.q ? (k + 1) + '. ' : ''}${esc(p.name)}</b><span class="meta"><i title="${LEVELS[p.tags.level - 1]}">${dots(p.tags.level)}</i> ${esc(p.tags.tech.slice(0, 2).join(' · '))}${p.tags.genre[0] ? ' · ' + esc(p.tags.genre[0]) : ''}</span><span class="sum">${esc(firstLine(p))}</span></button>`).join('')
+    : `<div class="pbh">No presets match${B.lv.size ? ' at this level. Clear the LEVEL filter to see more.' : '.'}</div>`;
+  $('pbL').innerHTML = `<div class="pbhead">${heading}</div>` + rows;
 }
-function openBrowser() { const pr = LIB[S.preset]; if (!B.q && B.group !== 'all' && !tagOf(pr, B.group, B.sub)) { B.group = 'set'; B.sub = pr.tags.set[0] || 'Atlas patterns'; } $('pb').hidden = false; $('presetBtn').setAttribute('aria-expanded', 'true'); renderBrowser(); }
+function openBrowser() {
+  const pr = LIB[S.preset];
+  if (!B.q && !FLAT.has(B.group) && !tagOf(pr, B.group, B.sub)) { B.group = 'set'; B.sub = pr.tags.set[0] || CATS.set[1]; }
+  if (B.group === 'start' && pr && !tagOf(pr, 'set', 'Start here') && !pr.user && !pr.init) { B.group = 'set'; B.sub = pr.tags.set[0] || CATS.set[1]; }
+  $('pb').hidden = false; $('presetBtn').setAttribute('aria-expanded', 'true'); renderBrowser();
+  const on = $('pbL').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  $('pbQ').focus();
+}
 function closeBrowser() { $('pb').hidden = true; $('presetBtn').setAttribute('aria-expanded', 'false'); }
 $('presetBtn').onclick = () => ($('pb').hidden ? openBrowser() : closeBrowser());
 $('pbClose').onclick = closeBrowser;
 $('pbQ').addEventListener('input', e => { B.q = e.target.value.trim(); renderBrowser(); });
+$('pbQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('pbL').querySelector('[data-p]'); if (f) f.click(); } });
 $('pb').addEventListener('click', e => {
-  const g = e.target.closest('[data-g]'), sb = e.target.closest('[data-s]'), pr = e.target.closest('[data-p]');
-  if (g) { B.group = g.dataset.g; B.q = ''; $('pbQ').value = ''; B.sub = B.group === 'all' || B.group === 'user' ? '' : (B.group === 'level' ? LEVELS : CATS[B.group]).find(v => LIB.some(p => tagOf(p, B.group, v))); renderBrowser(); }
+  const g = e.target.closest('[data-g]'), sb = e.target.closest('[data-s]'), pr = e.target.closest('[data-p]'), lv = e.target.closest('[data-lv]');
+  if (g) { B.group = g.dataset.g; B.q = ''; $('pbQ').value = ''; B.sub = FLAT.has(B.group) ? '' : (subsOf(B.group)[0] || [''])[0]; renderBrowser(); }
+  else if (lv) { const n = +lv.dataset.lv; B.lv.has(n) ? B.lv.delete(n) : B.lv.add(n); renderBrowser(); }
   else if (sb) { B.sub = sb.dataset.s; renderBrowser(); }
   else if (e.target.closest('[data-del]')) askDelete(+e.target.closest('[data-del]').dataset.del);
-  else if (pr) loadPreset(+pr.dataset.p);
+  else if (pr) { loadPreset(+pr.dataset.p); renderBrowser(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pb').hidden && $('modal').hidden) closeBrowser(); });
 
@@ -938,8 +964,8 @@ $('write').onclick = doWrite;
 $('copy').onclick = doCopy;
 /** ‹ › step through the list open in the browser; a list of one steps through every factory preset instead. */
 function stepList() { const l = browserList(); return l.length > 1 && l.some(p => p.id === S.preset) ? l : LIB.filter(p => !p.user && !p.init); }
-$('prev').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k - 1 + l.length) % l.length].id : l[l.length - 1].id); };
-$('next').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k + 1) % l.length].id : l[0].id); };
+$('prev').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k - 1 + l.length) % l.length].id : l[l.length - 1].id);  if (!$('pb').hidden) renderBrowser(); };
+$('next').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k + 1) % l.length].id : l[0].id);  if (!$('pb').hidden) renderBrowser(); };
 $('play').onclick = play;
 $('restart').onclick = () => seek(0);
 $('bpm').addEventListener('change', e => setBpm(e.target.value));

@@ -11,15 +11,27 @@ async def main():
         await pg.goto(PAGE); await pg.wait_for_timeout(400)
         await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(400)
         lane = lambda i: pg.evaluate(f"JSON.parse(localStorage.polyrmt2).lanes[{i}]")
+        # browser: All first, User last; Start here has 8 in order; the level filter narrows; search finds summaries
+        await pg.click('#presetBtn'); await pg.wait_for_timeout(120)
+        tabs = await pg.eval_on_selector_all('#pbG button', 'els => els.map(e => e.textContent)')
+        print('tabs:', tabs); assert tabs[0] == '[All]' and tabs[-1] == '[User]'
+        allN = await pg.locator('#pbL [data-p]').count(); print('All:', allN); assert allN == 118
+        await pg.click('[data-g=start]'); sh = await pg.eval_on_selector_all('#pbL button b', 'els => els.map(e => e.textContent)')
+        print('Start here:', sh); assert len(sh) == 8 and sh[0].startswith('1. Three clocks')
+        await pg.click('[data-g=all]'); await pg.click('[data-lv="1"]'); n1 = await pg.locator('#pbL [data-p]').count()
+        print('All, beginner only:', n1); assert 0 < n1 < allN
+        await pg.click('[data-lv="1"]'); await pg.fill('#pbQ', 'heartbeats'); await pg.wait_for_timeout(80)
+        print('search "heartbeats":', await pg.eval_on_selector_all('#pbL button b', 'els => els.map(e => e.textContent)'))
+        await pg.fill('#pbQ', ''); await pg.keyboard.press('Escape')
         # every preset in the collection loads and realigns later than one bar
         await pg.click('#presetBtn'); await pg.wait_for_timeout(150)
-        await pg.click('#pbS button:has-text("Twos and threes")'); await pg.wait_for_timeout(150)
+        await pg.click('[data-g=set]'); await pg.click('#pbS button:has-text("Twos and threes")'); await pg.wait_for_timeout(150)
         names = await pg.eval_on_selector_all('#pbL button b', 'els => els.map(e => e.textContent)')
         print('collection:', len(names), 'presets'); assert len(names) == 11
         await pg.keyboard.press('Escape')
         for i in range(len(names)):
-            await pg.click('#presetBtn'); await pg.wait_for_timeout(80)
-            await pg.click('#pbS button:has-text("Twos and threes")'); await pg.wait_for_timeout(80)
+            if await pg.locator('#pb').is_hidden(): await pg.click('#presetBtn'); await pg.wait_for_timeout(80)
+            await pg.click('[data-g=set]'); await pg.click('#pbS button:has-text("Twos and threes")'); await pg.wait_for_timeout(80)
             await pg.click(f'#pbL button >> nth={i}'); await pg.wait_for_timeout(120)
             fc = await pg.inner_text('#fcFull')
             print(f'  {names[i][:44]:44} | {fc}')

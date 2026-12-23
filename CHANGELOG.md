@@ -12,6 +12,13 @@
 - Nine example buttons load groupings from the analysis into the builder.
 - **"Twos and threes" collection.** Eleven presets, one or more principles each, built from the groupings in "Jambi", "The Grudge", "Schism" and "The Pot". Every preset keeps a lane on another cycle, so it drifts and realigns after 3 to 27 bars. The drum parts are ours.
 - The library now has 118 presets.
+- **Simpler preset browser.**
+  - Tabs along the top: [All] first, then Start here, Collections, Technique, Genre and Origin, with [User] last.
+  - Complexity is now a LEVEL filter you can combine with any tab, instead of a column of its own.
+  - Each preset shows its level, ideas and genre, and a one-line summary.
+  - "Start here" now holds eight short presets, numbered in the order to learn them.
+  - Plainer names: "Atlas patterns" is now "Rhythm atlas", "From the report" is now "Genre survey", the origins "Imagined" and "Universal" are now "Original" and "Found worldwide", and "Additive rhythm" and "Syncopation" now appear under Technique.
+  - The browser stays open while you click through presets, and Enter in the search box loads the first result.
 
 ## 0.2
 

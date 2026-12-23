@@ -10,10 +10,10 @@ const TL = typeof module !== 'undefined' && module.exports ? require('./tool.js'
 
 // ---------- the menu's categories ----------
 const CATS = {
-  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
-  tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Microtiming', 'Interlocking', 'Tuplets', 'Timelines & cycles', 'Subdivision & speed'],
+  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Minimal', 'Drunken master', 'Nested tuplets', 'African & diaspora', 'Electronic & IDM', 'Rhythm atlas', 'Genre survey'],
+  tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Additive rhythm', 'Tuplets', 'Microtiming', 'Syncopation', 'Interlocking', 'Timelines & cycles', 'Subdivision & speed'],
   genre: ['Foundations', 'Metal', 'Prog', 'Math rock', 'Electronic', 'Hip-hop & neo-soul', 'Jazz', 'Minimalism & art music', 'Afrobeat & African pop', 'Latin & Caribbean', 'Folk & traditional', 'Classical Indian', 'Gamelan'],
-  origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Universal', 'Imagined'],
+  origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Found worldwide', 'Original'],
   level: ['Beginner', 'Intermediate', 'Advanced', 'Extreme'],
 };
 
@@ -456,7 +456,15 @@ function library() {
   const own = P.PRESETS;
   const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN, ...TL.TOOL];
   const all = all0.filter(p => !NOT_POLY.has(p.name));
-  all.forEach((p, i) => { p.id = i; p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; });
+  // Names shown in the browser: plain words instead of where a preset came from inside the project.
+  const RENAME = { 'Atlas patterns': 'Rhythm atlas', 'From the report': 'Genre survey', Imagined: 'Original', Universal: 'Found worldwide' };
+  const ren = a => [...new Set((a || []).map(x => RENAME[x] || x))];
+  all.forEach(p => { p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; for (const k of ['set', 'tech', 'genre', 'origin']) p.tags[k] = ren(p.tags[k]); p.tags.set = p.tags.set.filter(x => x !== 'Start here'); });
+  // Start here: one short, clear preset per idea, in teaching order.
+  const START = ['Three clocks', 'Two clocks (3:2)', 'Five over the pulse', 'Heartbeat drift', 'Ratchet ladder', '9/8 as 3 2 2 2, kick in threes', 'Lone bell and the dance', 'Dilla offsets'];
+  START.forEach((n, k) => { const p = all.find(q => q.name === n); if (p) { p.tags.set.unshift('Start here'); p.startOrder = k; } });
+  all.sort((a, b) => (a.startOrder ?? 99) - (b.startOrder ?? 99));
+  all.forEach((p, i) => { p.id = i; });
   return all;
 }
 

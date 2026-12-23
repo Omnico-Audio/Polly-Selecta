@@ -141,15 +141,25 @@ footer{margin-top:26px;font-size:11px;color:var(--mute);max-width:110ch}
 kbd{font:inherit;color:var(--ink2)}
 
 /* preset browser and dialog */
-.pb{position:absolute;left:34px;right:34px;top:92px;z-index:20;background:var(--panel);border:1px solid var(--beat);padding:10px 12px;max-width:1000px;box-shadow:0 18px 40px rgba(0,0,0,.7)}
-.pbtop{display:flex;gap:12px;align-items:center;margin-bottom:8px}.pbtop input{flex:1;width:auto;font-size:13px}
-.pbcols{display:grid;grid-template-columns:150px 220px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;height:min(62vh,560px)}
+.pb{position:absolute;left:34px;right:34px;top:92px;z-index:20;background:var(--panel);border:1px solid var(--beat);padding:12px 14px;max-width:1040px;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.pbtop{display:flex;gap:12px;align-items:center;margin-bottom:6px}.pbtop input{flex:1;width:auto;font-size:13px}
+.pbtabs{display:flex;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--faint)}
+.pbtabs button.on{color:var(--acc)}
+.pblv{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:4px 0}
+.pblv[hidden]{display:none}
+.pblv button{font-size:11px;min-height:28px}.pblv button i{font-style:normal;color:var(--sync);letter-spacing:1px}.pblv button.on{color:var(--ink)}.pblv button:not(.on) i{opacity:.5}
+.pbcols{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;height:min(58vh,540px);margin-top:6px}
+.pb.flat .pbcols{grid-template-columns:minmax(0,1fr)}.pb.flat #pbS{display:none}
 .pbc{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:0;border-right:1px solid var(--faint);padding-right:8px}.pbl{border:0}
-.pbc button{flex:none;text-align:left;padding:6px 6px;min-height:30px;display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
+.pbc button{flex:none;text-align:left;padding:6px 8px;min-height:30px;display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
 .pbc button:hover{background:var(--track);color:var(--ink)}.pbc button.on{color:var(--acc)}
 .pbc button span{color:var(--mute);font-size:11px}
-.pbl button{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.pbl button b{font-weight:500;color:var(--ink)}.pbl button.on b{color:var(--acc)}.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
-.pbh{color:var(--mute);padding:8px 6px;font-size:12px}
+.pbl button{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;padding:8px 8px}.pbl button b{font-weight:500;color:var(--ink)}.pbl button.on b{color:var(--acc)}.pbl button.on{background:var(--track)}
+.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
+.pbl button .sum{color:var(--ink2);font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.pbhead{color:var(--mute);font-size:11px;letter-spacing:.04em;padding:2px 8px 8px}
+.pbh{color:var(--mute);padding:8px;font-size:12px}
+.pbfoot{font-size:11px;color:var(--mute);margin-top:8px;padding-top:8px;border-top:1px solid var(--faint)}
 .urow{display:flex;gap:4px;align-items:stretch}.urow>button:first-child{flex:1;min-width:0}.udel{flex:none;width:32px;padding:0;justify-content:center!important}.udel:hover{color:var(--warn)!important}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -159,7 +169,7 @@ kbd{font:inherit;color:var(--ink2)}
 .mbtns{display:flex;justify-content:flex-end;gap:16px}
 button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
 
-@media(max-width:760px){.wrap{padding:16px}.pb{left:16px;right:16px}:root{--lw:150px}.lane{gap:5px;padding-right:6px}.rsel,.ph,.lb button[data-a=prev],.lb button[data-a=next],.lb button[data-a=lock]{display:none}.pbcols{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:72vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
+@media(max-width:760px){.wrap{padding:16px}.pb{left:16px;right:16px}:root{--lw:150px}.lane{gap:5px;padding-right:6px}.rsel,.ph,.lb button[data-a=prev],.lb button[data-a=next],.lb button[data-a=lock]{display:none}.pbcols{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:66vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -182,9 +192,12 @@ button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
     <button id="write" class="hi" title="Save your changes to this user preset (Ctrl+S). Factory presets ask to save a new one instead.">[Write]</button>
     <button id="copy" title="Copy this preset into User so you can change it">[Copy]</button>
   </div>
-  <div class="pb" id="pb" hidden>
-    <div class="pbtop"><input type="text" id="pbQ" placeholder="Search presets, genres, origins" aria-label="Search presets"><button id="pbClose" aria-label="Close" title="Close (Esc)">[Close]</button></div>
-    <div class="pbcols"><div class="pbc" id="pbG"></div><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+  <div class="pb" id="pb" hidden role="dialog" aria-label="Presets">
+    <div class="pbtop"><input type="text" id="pbQ" placeholder="Search names, ideas, genres, places" aria-label="Search presets"><button id="pbClose" aria-label="Close" title="Close (Esc)">[Close]</button></div>
+    <div class="pbtabs" id="pbG"></div>
+    <div class="pblv" id="pbLv"></div>
+    <div class="pbcols"><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+    <div class="pbfoot">Click a preset to load it and keep browsing. [‹] [›] and the arrow keys step through the list you are looking at.</div>
   </div>
   <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <h2 id="mTitle"></h2><p id="mText"></p>
@@ -2019,66 +2032,66 @@ const back44 = { sound: 'snare', name: 'Snare (4/4)', p: '....X.......X...' };
 
 const TOOL = [
 mk('9/8 as 3 2 2 2, kick in threes', 112, 2, ['Additive rhythm'],
-  { what: 'Principle 1 and 5. A 9/8 riff counted 3+2+2+2 instead of three even threes, the way the analysis hears the opening of "Jambi". Under it the kick divides the same bar as a compound 3+3+3, and a second layer regroups it as 2+2+2+3. A plain 4/4 hat runs against all of it.', numbers: '9/8 = 18 sixteenths against a 16-sixteenth bar: the 9/8 lanes meet the hat every 9 bars of 4/4. Open the Rhythm tab to see each lane\'s grouping. ' + NOTE, listen: 'Tool, "Jambi" (10,000 Days, 2006).' },
+  { what: 'A 9/8 riff counted 3+2+2+2 instead of three even threes, the way the analysis hears the opening of "Jambi". Under it the kick divides the same bar as a compound 3+3+3, and a second layer regroups it as 2+2+2+3. A plain 4/4 hat runs against all of it. (Principle 1 and 5.)', numbers: '9/8 = 18 sixteenths against a 16-sixteenth bar: the 9/8 lanes meet the hat every 9 bars of 4/4. Open the Rhythm tab to see each lane\'s grouping. ' + NOTE, listen: 'Tool, "Jambi" (10,000 Days, 2006).' },
   [ { sound: 'tom', name: 'Riff 3 2 2 2', build: { A: '3 2 2 2', unit: 2, octave: true } },
     { sound: 'kick', name: 'Kick 3 3 3', build: { A: '3 3 3', unit: 2 } },
     { sound: 'snare', name: 'Snare (group 3)', build: { A: '(3) (2) 2 (2)', unit: 2 }, level: 0.7 },
     { sound: 'congalo', name: 'Layer 2 2 2 3', build: { A: '2 2 2 3', unit: 2 }, level: 0.55 },
     hat44() ]),
 mk('5/8 both ways: 2+3, then 3+2', 128, 2, ['Additive rhythm'],
-  { what: 'Principle 1. The analysis points out that "The Grudge" never settles on one way of splitting 5/8: it alternates 2+3 and 3+2. The rim plays the opening idea at the 16th scale, 3 2 3 2 sixteenths, inside the same 5/8.', numbers: 'Two 5/8 bars = 20 sixteenths against 16: the riff and the 4/4 hat meet every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  { what: 'The analysis points out that "The Grudge" never settles on one way of splitting 5/8: it alternates 2+3 and 3+2. The rim plays the opening idea at the 16th scale, 3 2 3 2 sixteenths, inside the same 5/8. (Principle 1.)', numbers: 'Two 5/8 bars = 20 sixteenths against 16: the riff and the 4/4 hat meet every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
   [ { sound: 'kick', name: 'Kick 2 3 | 3 2', build: { A: '2 3', B: '3 2', seq: 'A B', unit: 2, bars: 2 } },
     { sound: 'snare', name: 'Snare (second group)', build: { A: '(2) 3', B: '(3) 2', seq: 'A B', unit: 2, bars: 2 }, level: 0.75 },
     { sound: 'clave', name: 'Rim 3 2 3 2 (16ths)', build: { A: '3x 2 3x 2', unit: 1 }, level: 0.5 },
     hat44() ]),
 mk('12/8 as 2 3 2 2 3: reads 5/8 + 7/8', 104, 3, ['Additive rhythm', 'Tuplets'],
-  { what: 'Principle 2. Take two bars of 6/8 as one bar of 12/8 and group it 2 3 2 2 3. The groups cross the middle bar line, which is why the analysis says the "Schism" main riff is usually written 5/8 + 7/8. The tom raises the first note of each group an octave and splits the end of each three into a triplet. A ride on the dotted quarter keeps the original 6/8 pulse, and 4/4 quarters run underneath.', numbers: '12 eighths = 6 quarters, so the riff meets the 4/4 lane every 3 bars of 4/4. The builder shows 2 × 6/8 reading as 5/8 + 7/8. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  { what: 'Take two bars of 6/8 as one bar of 12/8 and group it 2 3 2 2 3. The groups cross the middle bar line, which is why the analysis says the "Schism" main riff is usually written 5/8 + 7/8. The tom raises the first note of each group an octave and splits the end of each three into a triplet. A ride on the dotted quarter keeps the original 6/8 pulse, and 4/4 quarters run underneath. (Principle 2.)', numbers: '12 eighths = 6 quarters, so the riff meets the 4/4 lane every 3 bars of 4/4. The builder shows 2 × 6/8 reading as 5/8 + 7/8. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
   [ { sound: 'tom', name: 'Riff 2 3t 2 2 3t', build: { A: '2 3t 2 2 3t', unit: 2, bars: 2, octave: true } },
     { sound: 'kick', name: 'Kick 2 3 2 2 3', build: { A: '2 3 2 2 3', unit: 2, bars: 2 } },
     { sound: 'ride', name: 'Ride (6/8 pulse)', build: { A: '3 3 3 3', unit: 2, bars: 2 }, level: 0.4 },
     { sound: 'clap', name: 'Quarters (4/4)', len: 4, div: 1, p: 'x.x.', level: 0.35 } ]),
 mk('Two 7/8 bars: reads 5/8 + 9/8', 116, 3, ['Additive rhythm'],
-  { what: 'Principle 2 again. Two bars of 7/8 regrouped 3 2 3 3 3, with the last three filled with straight 8ths, the shape the analysis finds in another "Schism" riff. The builder shows both readings, 8/8 + 6/8 by the nearest group line and 5/8 + 9/8 as it is usually written, because notation follows the phrase.', numbers: '14 eighths against a 4/4 hat of 8: they meet every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  { what: 'Two bars of 7/8 regrouped 3 2 3 3 3, with the last three filled with straight 8ths, the shape the analysis finds in another "Schism" riff. The builder shows both readings, 8/8 + 6/8 by the nearest group line and 5/8 + 9/8 as it is usually written, because notation follows the phrase. (Principle 2 again.)', numbers: '14 eighths against a 4/4 hat of 8: they meet every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
   [ { sound: 'tom', name: 'Riff 3 2 3 3 3x', build: { A: '3 2 3 3 3x', unit: 2, bars: 2, octave: true } },
     { sound: 'kick', name: 'Kick 3 2 3 3 3', build: { A: '3 2 3 3 3', unit: 2, bars: 2 } },
     { sound: 'snare', name: 'Snare', build: { A: '(3) 2 (3) 3 (3)', unit: 2, bars: 2 }, level: 0.7 },
     hat44() ]),
 mk('Two 4/4 bars as 9/8 + 7/8', 100, 3, ['Additive rhythm'],
-  { what: 'Principle 2 from the other side: start from two plain bars of 4/4 and regroup the 16 eighths as 3 3 3 2 3 2, each three filled in, as in the last riff of "The Pot". It now reads as 9/8 + 7/8. A cowbell on the dotted quarter (groups of three, forever) keeps cutting across.', numbers: 'The riff is 2 bars long; the cowbell\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
+  { what: 'Two plain bars of 4/4, regrouped: the 16 eighths become 3 3 3 2 3 2, each three filled in, as in the last riff of "The Pot". It now reads as 9/8 + 7/8. A cowbell on the dotted quarter (groups of three, forever) keeps cutting across. (Principle 2, from the other side.)', numbers: 'The riff is 2 bars long; the cowbell\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
   [ { sound: 'tom', name: 'Riff 3x 3x 3x 2 3x 2', build: { A: '3x 3x 3x 2 3x 2', unit: 2, bars: 2 } },
     { sound: 'kick', name: 'Kick 3 3 3 2 3 2', build: { A: '3 3 3 2 3 2', unit: 2, bars: 2 } },
     back44,
     { sound: 'agogo', name: 'Cowbell (threes)', build: { A: '3', unit: 2 }, level: 0.45 } ]),
 mk('Syncopated second bar (two 5/8)', 120, 3, ['Syncopation', 'Microtiming'],
-  { what: 'Principle 3. Two bars of 5/8 in 16ths. In the first, the middle 8ths come a 16th late, so it splits 3 2 2 3. In the second, the bar splits 3+2 and each group starts a 16th late, so every note sits just after the beat. The kick plays the same two bars straight underneath so you can hear the delay.', numbers: '20 sixteenths against 16: the riff meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  { what: 'Two bars of 5/8 in 16ths. In the first, the middle 8ths come a 16th late, so it splits 3 2 2 3. In the second, the bar splits 3+2 and each group starts a 16th late, so every note sits just after the beat. The kick plays the same two bars straight underneath so you can hear the delay. (Principle 3.)', numbers: '20 sixteenths against 16: the riff meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
   [ { sound: 'clave', name: 'Riff 3 2 2 3 | >6 >4', build: { A: '3 2 2 3', B: '>6 >4', seq: 'A B', unit: 1, bars: 2 } },
     { sound: 'kick', name: 'Kick straight 6 4 | 6 4', build: { A: '6 4', seq: 'A A', unit: 1, bars: 2 } },
     back44, hat44() ]),
 mk('Late downbeat: threes shifted by an 8th', 96, 3, ['Syncopation'],
-  { what: 'Principle 3 at the bar scale. Two bars of 4/4 grouped 2 3 3, but the downbeat of the second bar comes a 16th late, the move the analysis calls elegant in the "The Pot" bass riff. Heard against bar lines, it is syncopated; heard as threes, the whole riff is just shifted by an 8th. The cowbell plays those shifted threes so you can hear both at once.', numbers: 'The cowbell\'s 3-eighth cycle, delayed by an 8th, meets the 2-bar riff every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
+  { what: 'Two bars of 4/4 grouped 2 3 3, but the downbeat of the second bar comes a 16th late, the move the analysis calls elegant in the "The Pot" bass riff. Heard against bar lines, it is syncopated; heard as threes, the whole riff is just shifted by an 8th. The cowbell plays those shifted threes so you can hear both at once. (Principle 3 at the bar scale.)', numbers: 'The cowbell\'s 3-eighth cycle, delayed by an 8th, meets the 2-bar riff every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
   [ { sound: 'tom', name: 'Riff 2 3 3 | >2 3 3', build: { A: '2 3 3', B: '>2 3 3', seq: 'A B', unit: 2, bars: 2, octave: true } },
     { sound: 'kick', name: 'Kick 2 3 3', build: { A: '2 3 3', unit: 2 } },
     back44,
     { sound: 'agogo', name: 'Cowbell (threes, an 8th late)', build: { A: '3', unit: 2, offset: 2 }, level: 0.45 } ]),
 mk('Motif LEGO: swap one half, then the other', 124, 4, ['Additive rhythm'],
-  { what: 'Principle 4. Three 10-sixteenth motifs: A (3 3 2 2), B (2 3 2 3) and C (3, a silent 3, then 2 2). The sequence A B, C B, A C, A B replaces the first half, then the second, then moves a motif across and comes home, like the evolving riff the analysis traces in "The Grudge". The kick keeps playing motif A so you hear what changes.', numbers: '8 motifs × 10 = 80 sixteenths = 5 bars of 4/4; the kick\'s 10-sixteenth loop meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001), around 3:18.' },
+  { what: 'Three 10-sixteenth motifs: A (3 3 2 2), B (2 3 2 3) and C (3, a silent 3, then 2 2). The sequence A B, C B, A C, A B replaces the first half, then the second, then moves a motif across and comes home, like the evolving riff the analysis traces in "The Grudge". The kick keeps playing motif A so you hear what changes. (Principle 4.)', numbers: '8 motifs × 10 = 80 sixteenths = 5 bars of 4/4; the kick\'s 10-sixteenth loop meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001), around 3:18.' },
   [ { sound: 'tom', name: 'Riff A B C B A C A B', build: { A: '3x 3 2 2', B: '2 3x 2 3', C: '3x (3) 2 2', seq: 'A B C B A C A B', unit: 1, bars: 5 } },
     { sound: 'kick', name: 'Kick (motif A)', build: { A: '3 3 2 2', unit: 1 } },
     back44, hat44() ]),
 mk('Three times instead of two: 6/8, then 9/8', 132, 3, ['Additive rhythm'],
-  { what: 'Principle 4 as an odd structure. A three-note motif (a dotted quarter of 8ths) would make plain 6/8 if it came in pairs, but here it comes nine times, so the last pair becomes a group of three and the phrase ends with a 9/8. The analysis hears the same trick in the middle of "The Grudge". The kick marks each pair and the hat stays in 4/4.', numbers: '27 eighths: 6/8 three times, then 9/8. Against the 4/4 hat it realigns only every 27 bars of 4/4. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  { what: 'A three-note motif (a dotted quarter of 8ths) would make plain 6/8 if it came in pairs, but here it comes nine times, so the last pair becomes a group of three and the phrase ends with a 9/8. The analysis hears the same trick in the middle of "The Grudge". The kick marks each pair and the hat stays in 4/4. (Principle 4 as an odd structure.)', numbers: '27 eighths: 6/8 three times, then 9/8. Against the 4/4 hat it realigns only every 27 bars of 4/4. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
   [ { sound: 'tom', name: 'Motif 3x, nine times', build: { A: '3x', seq: 'A*9', unit: 2 } },
     { sound: 'kick', name: 'Kick 6 6 6 9', build: { A: '6 6 6 9', unit: 2 } },
     { sound: 'snare', name: 'Snare', build: { A: '(3) 3 (3) 3 (3) 3 (3) 3 (3)', unit: 2 }, level: 0.7 },
     hat44() ]),
 mk('Threes, then twos: 6/8, 6/8, 2/4', 110, 2, ['Additive rhythm'],
-  { what: 'Principle 4 with two motifs: a three-note motif four times, then a two-note motif twice, as in the "Schism" riff at about 3:32. The phrase totals two bars of 4/4 but feels like 6/8, 6/8, 2/4. A dotted-quarter ride keeps the threes going underneath the twos.', numbers: 'The riff is 2 bars of 4/4; the ride\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  { what: 'A three-note motif four times, then a two-note motif twice, as in the "Schism" riff at about 3:32. The phrase totals two bars of 4/4 but feels like 6/8, 6/8, 2/4. A dotted-quarter ride keeps the threes going underneath the twos. (Principle 4, with two motifs.)', numbers: 'The riff is 2 bars of 4/4; the ride\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
   [ { sound: 'tom', name: 'Riff 3x×4 2x×2', build: { A: '3x', B: '2x', seq: 'A*4 B*2', unit: 2, bars: 2, octave: true } },
     { sound: 'kick', name: 'Kick 3 3 3 3 2 2', build: { A: '3 3 3 3 2 2', unit: 2, bars: 2 } },
     back44,
     { sound: 'ride', name: 'Ride (threes)', build: { A: '3', unit: 2 }, level: 0.4 } ]),
 mk('Three ways to split 7/8, layered', 118, 2, ['Additive rhythm'],
-  { what: 'Principle 5. Three lanes share one 7/8 grid but group it differently: 2 2 3, 3 2 2 and 2 3 2. Because they are the same length, they lock into one repeating polyrhythm, which the analysis says is why Tool\'s layered riffs are easy to follow: repetition makes them sound right. A 4/4 hat drifts against the whole block.', numbers: '7/8 = 14 sixteenths; the block meets the 4/4 hat every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "The Pot" and "Jambi" (10,000 Days, 2006).' },
+  { what: 'Three lanes share one 7/8 grid but group it differently: 2 2 3, 3 2 2 and 2 3 2. Because they are the same length, they lock into one repeating polyrhythm, which the analysis says is why Tool\'s layered riffs are easy to follow: repetition makes them sound right. A 4/4 hat drifts against the whole block. (Principle 5.)', numbers: '7/8 = 14 sixteenths; the block meets the 4/4 hat every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "The Pot" and "Jambi" (10,000 Days, 2006).' },
   [ { sound: 'kick', name: 'Kick 2 2 3', build: { A: '2 2 3', unit: 2 } },
     { sound: 'tom', name: 'Tom 3 2 2', build: { A: '3 2 2', unit: 2 }, level: 0.7 },
     { sound: 'congahi', name: 'Conga 2 3 2', build: { A: '2x 3 2', unit: 2 }, level: 0.55 },
@@ -2101,10 +2114,10 @@ const TL = typeof module !== 'undefined' && module.exports ? require('./tool.js'
 
 // ---------- the menu's categories ----------
 const CATS = {
-  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
-  tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Microtiming', 'Interlocking', 'Tuplets', 'Timelines & cycles', 'Subdivision & speed'],
+  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Minimal', 'Drunken master', 'Nested tuplets', 'African & diaspora', 'Electronic & IDM', 'Rhythm atlas', 'Genre survey'],
+  tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Additive rhythm', 'Tuplets', 'Microtiming', 'Syncopation', 'Interlocking', 'Timelines & cycles', 'Subdivision & speed'],
   genre: ['Foundations', 'Metal', 'Prog', 'Math rock', 'Electronic', 'Hip-hop & neo-soul', 'Jazz', 'Minimalism & art music', 'Afrobeat & African pop', 'Latin & Caribbean', 'Folk & traditional', 'Classical Indian', 'Gamelan'],
-  origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Universal', 'Imagined'],
+  origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Found worldwide', 'Original'],
   level: ['Beginner', 'Intermediate', 'Advanced', 'Extreme'],
 };
 
@@ -2547,7 +2560,15 @@ function library() {
   const own = P.PRESETS;
   const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN, ...TL.TOOL];
   const all = all0.filter(p => !NOT_POLY.has(p.name));
-  all.forEach((p, i) => { p.id = i; p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; });
+  // Names shown in the browser: plain words instead of where a preset came from inside the project.
+  const RENAME = { 'Atlas patterns': 'Rhythm atlas', 'From the report': 'Genre survey', Imagined: 'Original', Universal: 'Found worldwide' };
+  const ren = a => [...new Set((a || []).map(x => RENAME[x] || x))];
+  all.forEach(p => { p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; for (const k of ['set', 'tech', 'genre', 'origin']) p.tags[k] = ren(p.tags[k]); p.tags.set = p.tags.set.filter(x => x !== 'Start here'); });
+  // Start here: one short, clear preset per idea, in teaching order.
+  const START = ['Three clocks', 'Two clocks (3:2)', 'Five over the pulse', 'Heartbeat drift', 'Ratchet ladder', '9/8 as 3 2 2 2, kick in threes', 'Lone bell and the dance', 'Dilla offsets'];
+  START.forEach((n, k) => { const p = all.find(q => q.name === n); if (p) { p.tags.set.unshift('Start here'); p.startOrder = k; } });
+  all.sort((a, b) => (a.startOrder ?? 99) - (b.startOrder ?? 99));
+  all.forEach((p, i) => { p.id = i; });
   return all;
 }
 
@@ -3395,40 +3416,66 @@ $('pane').addEventListener('click', e => {
 
 // ---------- header controls ----------
 // ---------- preset browser ----------
-const B = { group: 'set', sub: 'Start here', q: '' };
-const GROUPS = [['user', 'User'], ['set', 'Collections'], ['tech', 'Technique'], ['genre', 'Genre'], ['origin', 'Origin'], ['level', 'Complexity'], ['all', 'All presets']];
-const tagOf = (p, g, v) => g === 'level' ? LEVELS[p.tags.level - 1] === v : (p.tags[g] || []).includes(v);
+const B = { group: 'all', sub: '', q: '', lv: new Set() };
+// Ways to browse. Start here, All and User are flat lists; the others pick a value in the left column.
+const GROUPS = [['all', 'All'], ['start', 'Start here'], ['set', 'Collections'], ['tech', 'Technique'], ['genre', 'Genre'], ['origin', 'Origin'], ['user', 'User']];
+const FLAT = new Set(['start', 'all', 'user']);
+const GTIP = { start: 'Eight short presets, one per idea, in the order to learn them', set: 'Hand-picked sets: Tool\'s twos and threes, 16-bar resolutions, artist studies and more', tech: 'By the timing idea a preset shows', genre: 'By musical style', origin: 'By where the rhythm comes from', all: 'Every factory preset', user: 'Presets you have written or copied, and the empty Init patch' };
+const tagOf = (p, g, v) => (p.tags[g] || []).includes(v);
+const lvOk = p => !B.lv.size || B.lv.has(p.tags.level);
+const firstLine = p => { const w = (p.notes && p.notes.what) || ''; const m = /^(.+?[.!?])(\s|$)/.exec(w); return (m ? m[1] : w).slice(0, 150); };
 function browserList() {
-  if (B.q) { const q = B.q.toLowerCase(); return LIB.filter(p => (p.name + ' ' + [...p.tags.set, ...p.tags.tech, ...p.tags.genre, ...p.tags.origin, LEVELS[p.tags.level - 1]].join(' ')).toLowerCase().includes(q)); }
-  if (B.group === 'all') return LIB.filter(p => !p.user && !p.init);
+  const factory = LIB.filter(p => !p.user && !p.init);
+  if (B.q) {
+    const q = B.q.toLowerCase();
+    return factory.filter(p => lvOk(p) && (p.name + ' ' + [...p.tags.set, ...p.tags.tech, ...p.tags.genre, ...p.tags.origin, LEVELS[p.tags.level - 1], firstLine(p)].join(' ')).toLowerCase().includes(q));
+  }
   if (B.group === 'user') return LIB.filter(p => p.user || p.init);
-  return LIB.filter(p => tagOf(p, B.group, B.sub));
+  if (B.group === 'start') return factory.filter(p => tagOf(p, 'set', 'Start here')).sort((x, y) => x.startOrder - y.startOrder);
+  if (B.group === 'all') return factory.filter(lvOk);
+  return factory.filter(p => lvOk(p) && tagOf(p, B.group, B.sub));
 }
+function subsOf(g) { return (CATS[g] || []).filter(v => v !== 'Start here').map(v => [v, LIB.filter(p => !p.user && lvOk(p) && tagOf(p, g, v)).length]).filter(([, n]) => n); }
 function renderBrowser() {
-  const subs = B.group === 'all' || B.group === 'user' ? [] : (B.group === 'level' ? LEVELS : CATS[B.group]).map(v => [v, LIB.filter(p => tagOf(p, B.group, v)).length]).filter(([, n]) => n);
+  const flat = FLAT.has(B.group) || !!B.q;
+  if (!flat && !subsOf(B.group).some(([v]) => v === B.sub)) B.sub = (subsOf(B.group)[0] || [''])[0];
   const list = browserList();
   const dots = lv => '●'.repeat(lv) + '○'.repeat(4 - lv);
-  $('pbG').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" class="${B.group === k && !B.q ? 'on' : ''}">${n}</button>`).join('');
-  $('pbS').innerHTML = B.q ? `<div class="pbh">Search results</div>` : subs.map(([v, n]) => `<button data-s="${esc(v)}" class="${B.sub === v ? 'on' : ''}">${esc(v)}<span>${n}</span></button>`).join('');
+  $('pbG').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" class="${B.group === k && !B.q ? 'on' : ''}" aria-pressed="${B.group === k && !B.q}" title="${GTIP[k]}">[${n}]</button>`).join('');
+  $('pbLv').innerHTML = `<span class="lab">LEVEL</span>` + LEVELS.map((n, i) => `<button data-lv="${i + 1}" class="${B.lv.has(i + 1) ? 'on' : ''}" aria-pressed="${B.lv.has(i + 1)}" title="Show only ${n.toLowerCase()} presets (pick several, or none for all)"><i>${dots(i + 1)}</i> ${n}</button>`).join('');
+  $('pbLv').hidden = B.group === 'start' || B.group === 'user';
+  $('pb').classList.toggle('flat', flat);
+  $('pbS').innerHTML = flat ? '' : subsOf(B.group).map(([v, n]) => `<button data-s="${esc(v)}" class="${B.sub === v ? 'on' : ''}">${esc(v)}<span>${n}</span></button>`).join('');
+  const heading = B.q ? `${list.length} result${list.length === 1 ? '' : 's'} for "${esc(B.q)}"` : B.group === 'start' ? 'New here? Play these in order: each adds one idea.' : B.group === 'user' ? 'Your presets. Factory presets are read-only; Copy one to change it.' : B.group === 'all' ? `${list.length} presets` : `${esc(B.sub)} · ${list.length}`;
+  let rows;
   if (B.group === 'user' && !B.q) {
     const when = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-    $('pbL').innerHTML = list.map(p => `<div class="urow"><button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${p.init ? 'Empty starting point · factory, read-only' : esc((p.from ? 'Copied from ' + p.from + ' · ' : 'Saved ') + when(p.created))}</span></button>${p.user ? `<button class="udel" data-del="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">✕</button>` : ''}</div>`).join('')
-      + (list.length < 2 ? '<div class="pbh">No presets of your own yet. Change any preset and press Write, or press Copy to make an editable copy.</div>' : '');
-    return;
-  }
-  $('pbL').innerHTML = list.length ? list.map(p => `<button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span><i title="${LEVELS[p.tags.level - 1]}">${dots(p.tags.level)}</i> ${esc([...p.tags.tech].slice(0, 2).join(', '))} · ${esc(p.tags.origin.join(', '))}</span></button>`).join('') : '<div class="pbh">No presets match.</div>';
+    rows = list.map(p => `<div class="urow"><button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${p.init ? 'Empty starting point · read-only' : esc((p.from ? 'Copied from ' + p.from + ' · ' : 'Saved ') + when(p.created))}</span></button>${p.user ? `<button class="udel" data-del="${p.id}" aria-label="Delete ${esc(p.name)}" title="Delete">✕</button>` : ''}</div>`).join('')
+      + (list.length < 2 ? '<div class="pbh">No presets of your own yet. Change any preset and press [Write], or press [Copy] to make an editable copy.</div>' : '');
+  } else rows = list.length ? list.map((p, k) => `<button data-p="${p.id}" class="${p.id === S.preset ? 'on' : ''}"><b>${B.group === 'start' && !B.q ? (k + 1) + '. ' : ''}${esc(p.name)}</b><span class="meta"><i title="${LEVELS[p.tags.level - 1]}">${dots(p.tags.level)}</i> ${esc(p.tags.tech.slice(0, 2).join(' · '))}${p.tags.genre[0] ? ' · ' + esc(p.tags.genre[0]) : ''}</span><span class="sum">${esc(firstLine(p))}</span></button>`).join('')
+    : `<div class="pbh">No presets match${B.lv.size ? ' at this level. Clear the LEVEL filter to see more.' : '.'}</div>`;
+  $('pbL').innerHTML = `<div class="pbhead">${heading}</div>` + rows;
 }
-function openBrowser() { const pr = LIB[S.preset]; if (!B.q && B.group !== 'all' && !tagOf(pr, B.group, B.sub)) { B.group = 'set'; B.sub = pr.tags.set[0] || 'Atlas patterns'; } $('pb').hidden = false; $('presetBtn').setAttribute('aria-expanded', 'true'); renderBrowser(); }
+function openBrowser() {
+  const pr = LIB[S.preset];
+  if (!B.q && !FLAT.has(B.group) && !tagOf(pr, B.group, B.sub)) { B.group = 'set'; B.sub = pr.tags.set[0] || CATS.set[1]; }
+  if (B.group === 'start' && pr && !tagOf(pr, 'set', 'Start here') && !pr.user && !pr.init) { B.group = 'set'; B.sub = pr.tags.set[0] || CATS.set[1]; }
+  $('pb').hidden = false; $('presetBtn').setAttribute('aria-expanded', 'true'); renderBrowser();
+  const on = $('pbL').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  $('pbQ').focus();
+}
 function closeBrowser() { $('pb').hidden = true; $('presetBtn').setAttribute('aria-expanded', 'false'); }
 $('presetBtn').onclick = () => ($('pb').hidden ? openBrowser() : closeBrowser());
 $('pbClose').onclick = closeBrowser;
 $('pbQ').addEventListener('input', e => { B.q = e.target.value.trim(); renderBrowser(); });
+$('pbQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('pbL').querySelector('[data-p]'); if (f) f.click(); } });
 $('pb').addEventListener('click', e => {
-  const g = e.target.closest('[data-g]'), sb = e.target.closest('[data-s]'), pr = e.target.closest('[data-p]');
-  if (g) { B.group = g.dataset.g; B.q = ''; $('pbQ').value = ''; B.sub = B.group === 'all' || B.group === 'user' ? '' : (B.group === 'level' ? LEVELS : CATS[B.group]).find(v => LIB.some(p => tagOf(p, B.group, v))); renderBrowser(); }
+  const g = e.target.closest('[data-g]'), sb = e.target.closest('[data-s]'), pr = e.target.closest('[data-p]'), lv = e.target.closest('[data-lv]');
+  if (g) { B.group = g.dataset.g; B.q = ''; $('pbQ').value = ''; B.sub = FLAT.has(B.group) ? '' : (subsOf(B.group)[0] || [''])[0]; renderBrowser(); }
+  else if (lv) { const n = +lv.dataset.lv; B.lv.has(n) ? B.lv.delete(n) : B.lv.add(n); renderBrowser(); }
   else if (sb) { B.sub = sb.dataset.s; renderBrowser(); }
   else if (e.target.closest('[data-del]')) askDelete(+e.target.closest('[data-del]').dataset.del);
-  else if (pr) loadPreset(+pr.dataset.p);
+  else if (pr) { loadPreset(+pr.dataset.p); renderBrowser(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pb').hidden && $('modal').hidden) closeBrowser(); });
 
@@ -3495,8 +3542,8 @@ $('write').onclick = doWrite;
 $('copy').onclick = doCopy;
 /** ‹ › step through the list open in the browser; a list of one steps through every factory preset instead. */
 function stepList() { const l = browserList(); return l.length > 1 && l.some(p => p.id === S.preset) ? l : LIB.filter(p => !p.user && !p.init); }
-$('prev').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k - 1 + l.length) % l.length].id : l[l.length - 1].id); };
-$('next').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k + 1) % l.length].id : l[0].id); };
+$('prev').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k - 1 + l.length) % l.length].id : l[l.length - 1].id);  if (!$('pb').hidden) renderBrowser(); };
+$('next').onclick = () => { const l = stepList(), k = l.findIndex(p => p.id === S.preset); loadPreset(k >= 0 ? l[(k + 1) % l.length].id : l[0].id);  if (!$('pb').hidden) renderBrowser(); };
 $('play').onclick = play;
 $('restart').onclick = () => seek(0);
 $('bpm').addEventListener('change', e => setBpm(e.target.value));

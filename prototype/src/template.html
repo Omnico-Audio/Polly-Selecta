@@ -141,15 +141,25 @@ footer{margin-top:26px;font-size:11px;color:var(--mute);max-width:110ch}
 kbd{font:inherit;color:var(--ink2)}
 
 /* preset browser and dialog */
-.pb{position:absolute;left:34px;right:34px;top:92px;z-index:20;background:var(--panel);border:1px solid var(--beat);padding:10px 12px;max-width:1000px;box-shadow:0 18px 40px rgba(0,0,0,.7)}
-.pbtop{display:flex;gap:12px;align-items:center;margin-bottom:8px}.pbtop input{flex:1;width:auto;font-size:13px}
-.pbcols{display:grid;grid-template-columns:150px 220px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;height:min(62vh,560px)}
+.pb{position:absolute;left:34px;right:34px;top:92px;z-index:20;background:var(--panel);border:1px solid var(--beat);padding:12px 14px;max-width:1040px;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.pbtop{display:flex;gap:12px;align-items:center;margin-bottom:6px}.pbtop input{flex:1;width:auto;font-size:13px}
+.pbtabs{display:flex;flex-wrap:wrap;gap:0 14px;border-bottom:1px solid var(--faint)}
+.pbtabs button.on{color:var(--acc)}
+.pblv{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:4px 0}
+.pblv[hidden]{display:none}
+.pblv button{font-size:11px;min-height:28px}.pblv button i{font-style:normal;color:var(--sync);letter-spacing:1px}.pblv button.on{color:var(--ink)}.pblv button:not(.on) i{opacity:.5}
+.pbcols{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;height:min(58vh,540px);margin-top:6px}
+.pb.flat .pbcols{grid-template-columns:minmax(0,1fr)}.pb.flat #pbS{display:none}
 .pbc{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:0;border-right:1px solid var(--faint);padding-right:8px}.pbl{border:0}
-.pbc button{flex:none;text-align:left;padding:6px 6px;min-height:30px;display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
+.pbc button{flex:none;text-align:left;padding:6px 8px;min-height:30px;display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
 .pbc button:hover{background:var(--track);color:var(--ink)}.pbc button.on{color:var(--acc)}
 .pbc button span{color:var(--mute);font-size:11px}
-.pbl button{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.pbl button b{font-weight:500;color:var(--ink)}.pbl button.on b{color:var(--acc)}.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
-.pbh{color:var(--mute);padding:8px 6px;font-size:12px}
+.pbl button{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;padding:8px 8px}.pbl button b{font-weight:500;color:var(--ink)}.pbl button.on b{color:var(--acc)}.pbl button.on{background:var(--track)}
+.pbl button i{font-style:normal;color:var(--sync);letter-spacing:1px}
+.pbl button .sum{color:var(--ink2);font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.pbhead{color:var(--mute);font-size:11px;letter-spacing:.04em;padding:2px 8px 8px}
+.pbh{color:var(--mute);padding:8px;font-size:12px}
+.pbfoot{font-size:11px;color:var(--mute);margin-top:8px;padding-top:8px;border-top:1px solid var(--faint)}
 .urow{display:flex;gap:4px;align-items:stretch}.urow>button:first-child{flex:1;min-width:0}.udel{flex:none;width:32px;padding:0;justify-content:center!important}.udel:hover{color:var(--warn)!important}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -159,7 +169,7 @@ kbd{font:inherit;color:var(--ink2)}
 .mbtns{display:flex;justify-content:flex-end;gap:16px}
 button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
 
-@media(max-width:760px){.wrap{padding:16px}.pb{left:16px;right:16px}:root{--lw:150px}.lane{gap:5px;padding-right:6px}.rsel,.ph,.lb button[data-a=prev],.lb button[data-a=next],.lb button[data-a=lock]{display:none}.pbcols{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:72vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
+@media(max-width:760px){.wrap{padding:16px}.pb{left:16px;right:16px}:root{--lw:150px}.lane{gap:5px;padding-right:6px}.rsel,.ph,.lb button[data-a=prev],.lb button[data-a=next],.lb button[data-a=lock]{display:none}.pbcols{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:66vh}.pbc{border:0;flex-direction:row;flex-wrap:wrap}.pbl{flex-wrap:nowrap;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -182,9 +192,12 @@ button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
     <button id="write" class="hi" title="Save your changes to this user preset (Ctrl+S). Factory presets ask to save a new one instead.">[Write]</button>
     <button id="copy" title="Copy this preset into User so you can change it">[Copy]</button>
   </div>
-  <div class="pb" id="pb" hidden>
-    <div class="pbtop"><input type="text" id="pbQ" placeholder="Search presets, genres, origins" aria-label="Search presets"><button id="pbClose" aria-label="Close" title="Close (Esc)">[Close]</button></div>
-    <div class="pbcols"><div class="pbc" id="pbG"></div><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+  <div class="pb" id="pb" hidden role="dialog" aria-label="Presets">
+    <div class="pbtop"><input type="text" id="pbQ" placeholder="Search names, ideas, genres, places" aria-label="Search presets"><button id="pbClose" aria-label="Close" title="Close (Esc)">[Close]</button></div>
+    <div class="pbtabs" id="pbG"></div>
+    <div class="pblv" id="pbLv"></div>
+    <div class="pbcols"><div class="pbc" id="pbS"></div><div class="pbc pbl" id="pbL"></div></div>
+    <div class="pbfoot">Click a preset to load it and keep browsing. [‹] [›] and the arrow keys step through the list you are looking at.</div>
   </div>
   <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <h2 id="mTitle"></h2><p id="mText"></p>
