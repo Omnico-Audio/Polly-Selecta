@@ -275,6 +275,13 @@ function build(preset, E, soundNames) {
     if (spec.morph) l.morph = Object.assign({}, spec.morph);
     if (spec.rotate) l.rotate = Object.assign({}, spec.rotate);
     if (spec.reset) l.reset = Object.assign({}, spec.reset);
+    if (spec.build && E.buildGroups) {
+      const r = E.buildGroups(spec.build);
+      if (r.err) throw new Error(`${preset.name}: ${r.err}`);
+      l.mode = 'grid'; l.div = 4; l.len = r.len; l.groups = ''; l.chain = '';
+      r.steps.forEach((st, i) => Object.assign(l.pattern[i], E.newStep(), st));
+      l.build = JSON.parse(JSON.stringify(spec.build));
+    }
     if (spec.p) parsePattern(spec.p).forEach((st, i) => { if (i < l.pattern.length) Object.assign(l.pattern[i], st); });
     (spec.hits || []).forEach(h => { l.pattern[h].v = 1; });
     (spec.acc || []).forEach(h => { l.pattern[h].v = 2; });

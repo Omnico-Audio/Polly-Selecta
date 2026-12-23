@@ -344,7 +344,99 @@ function ratioLabel(x) {
 function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
 function lcm(a, b) { return a / gcd(a, b) * b; }
 
-const api = { EPS, MAXLEN, isCovered, stepHits, mod, parseGroups, groupStarts, newStep, newLane, stepDur, cycleLen, stepOffsets, isFramed, makeClock,
+/**
+ * Group builder: the Tool-style grammar of twos and threes, motifs and delays.
+ * A motif is a list of groups, separated by spaces or '+'. Each group is a length in units (8ths or 16ths):
+ *   3     one hit at the start of the group, accented
+ *   3x    a hit on every unit of the group, the first accented
+ *   3t    start hit, and the group's last unit split into a triplet
+ *   (3)   a silent group (a gap that still takes up time)
+ *   >3    the group's hits come a 16th late; >>3 an 8th late (delays never change the length)
+ *   |     a bar marker, ignored
+ * The sequence lists motifs in order, such as "A A B A"; "A*3" repeats. Empty means "A".
+ * Everything is written at 16th resolution (div 4), so 8th units are two steps.
+ * Returns { len, steps, starts, groups, err }: steps is an array of { v, pitch?, sub? } with len entries.
+ */
+function parseMotif(str, unit) {
+  const out = [];
+  for (const raw of String(str || '').replace(/\|/g, ' ').split(/[\s+,]+/).filter(Boolean)) {
+    const m = /^(>*)(\()?(\d+)(\))?([xt]?)$/i.exec(raw);
+    if (!m || (!!m[2] !== !!m[4]) || +m[3] < 1) return { err: `"${raw}" is not a group (try 3, 3x, 3t, (3) or >3)` };
+    out.push({ n: +m[3], steps: +m[3] * unit, rest: !!m[2], fill: m[5].toLowerCase() === 'x', trip: m[5].toLowerCase() === 't', delay: m[1].length });
+  }
+  return { groups: out };
+}
+function buildGroups(b) {
+  const unit = b && +b.unit === 1 ? 1 : 2, motifs = {};
+  for (const k of ['A', 'B', 'C']) {
+    const r = parseMotif(b && b[k], unit);
+    if (r.err) return { err: `Motif ${k}: ${r.err}` };
+    motifs[k] = r.groups;
+  }
+  const seqToks = String((b && b.seq) || 'A').trim().split(/\s+/).filter(Boolean);
+  const groups = [];
+  for (const t of seqToks) {
+    const m = /^([ABC])(?:\*(\d+))?$/i.exec(t);
+    if (!m) return { err: `Sequence: "${t}" should be A, B or C (A*2 repeats)` };
+    const g = motifs[m[1].toUpperCase()];
+    if (!g.length) return { err: `Sequence uses motif ${m[1].toUpperCase()}, which is empty` };
+    for (let r = 0; r < Math.min(16, +(m[2] || 1)); r++) groups.push(...g);
+  }
+  const len = groups.reduce((a, g) => a + g.steps, 0);
+  if (!len) return { err: 'Write some groups in motif A, such as 3 2 2 2' };
+  if (len > MAXLEN) return { err: `That is ${len} sixteenths; a lane holds at most ${MAXLEN} (8 bars)` };
+  const steps = Array.from({ length: len }, () => ({ v: 0 })), starts = [];
+  const put = (pos, st) => { const p = mod(pos, len); steps[p] = Object.assign({}, steps[p], st, { v: Math.max(steps[p].v, st.v) }); };
+  let at = 0;
+  for (const g of groups) {
+    starts.push(at);
+    if (!g.rest) {
+      const d = g.delay;
+      const up = b && b.octave ? { pitch: 12 } : {};
+      put(at + d, Object.assign({ v: 2 }, up));
+      if (g.fill) for (let u = 1; u < g.n; u++) put(at + u * unit + d, { v: 1 });
+      if (g.trip && g.n > 1) put(at + (g.n - 1) * unit + d, { v: 1, sub: 3 });
+      if (g.trip && g.n === 1) steps[mod(at + d, len)].sub = 3;
+    }
+    at += g.steps;
+  }
+  const off = Math.round(+(b && b.offset) || 0);
+  const rot = off ? steps.map((_, i) => steps[mod(i - off, len)]) : steps;
+  return { len, steps: rot, starts: starts.map(s => mod(s + off, len)).sort((x, y) => x - y), groups, unit };
+}
+/**
+ * How a grouping reads against bar lines when its total is written over `bars` equal bars
+ * (Tool's "combine two bars, then divide"): each inner bar line moves to the nearest group line,
+ * the earlier one on a tie. Returns e.g. { nominal: '2 × 6/8', reads: ['5/8', '7/8'] }.
+ */
+function renotate(res, bars) {
+  if (!res || res.err) return null;
+  const n = Math.max(1, Math.round(bars || 1)), len = res.len;
+  const den = (len / n) % 2 === 0 && res.starts.every(s => s % 2 === 0) ? 8 : 16, per = den === 8 ? 2 : 1;
+  const nominal = (len / n) % 1 === 0 ? `${n} × ${len / n / per}/${den}` : `${n} bars of ${+(len / n / per).toFixed(2)}/${den}`;
+  // Each inner bar line moves to a group line: the nearest one (earlier on a tie), or for the other reading the
+  // nearest group line on the opposite side. Notation follows the phrase, so both are shown.
+  const pick = other => {
+    const lines = [0];
+    for (let k = 1; k < n; k++) {
+      const target = k * len / n, prev = lines[lines.length - 1];
+      const cands = res.starts.filter(s => s > prev && s < len);
+      const before = cands.filter(s => s <= target).pop(), after = cands.find(s => s > target);
+      let best = before == null ? after : after == null ? before : (target - before <= after - target ? before : after);
+      if (other) best = best === before ? (after != null ? after : before) : (before != null ? before : after);
+      if (best == null) break;
+      lines.push(best);
+    }
+    lines.push(len);
+    const out = [];
+    for (let i = 1; i < lines.length; i++) out.push(`${(lines[i] - lines[i - 1]) / per}/${den}`);
+    return out;
+  };
+  const reads = pick(false), alt = n > 1 ? pick(true) : null;
+  return { nominal, reads, alt: alt && alt.join() !== reads.join() ? alt : null, den };
+}
+
+const api = { EPS, MAXLEN, isCovered, buildGroups, parseMotif, renotate, stepHits, mod, parseGroups, groupStarts, newStep, newLane, stepDur, cycleLen, stepOffsets, isFramed, makeClock,
   patternIndex, laneEvents, hash01, laneHasHits, audibleLanes, hitVelocity, isCycleStart, cycleStarts, songPeriod,
   forecast, converge, superMult, conceptOf, ratioLabel, gcd, lcm };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PolyEngine = api;

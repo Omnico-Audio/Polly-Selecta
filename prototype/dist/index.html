@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polly Selecta 0.2 prototype</title>
+<title>Polly Selecta 0.3 prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -116,6 +116,12 @@ input[type=range]:active::-webkit-slider-thumb{background:var(--acc)}
 .steps button.cur{box-shadow:0 0 0 1px var(--acc)}
 .steps button.cov{opacity:.3;background:transparent;box-shadow:inset 0 0 0 1px var(--beat)}
 .steps button .nud{position:absolute;bottom:2px;width:3px;height:3px;margin-left:-1.5px;background:var(--ink)}
+.build{margin:0 0 26px;padding-bottom:22px;border-bottom:1px solid var(--faint)}
+.brow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px}
+.brow>label{font-size:11px;letter-spacing:.08em;color:var(--mute)}
+.brow input[type=text]{font-size:13px}.brow input::placeholder{color:#3E4037}
+.bread{font-size:12px;color:var(--ink2);margin:4px 0 12px;min-height:18px}.bread b{color:var(--acc);font-weight:500}
+.build .help{font-size:11px;color:var(--mute)}
 .notes{max-width:78ch}.notes p{margin:0 0 10px;color:var(--ink2)}.notes b{color:var(--ink);font-weight:500}
 .notes .src a{color:var(--ink2)}
 .tags{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0 0 14px;font-size:11px;color:var(--mute)}
@@ -159,7 +165,7 @@ button.primary{color:var(--ink)}button.primary.danger{color:var(--warn)}
 <body>
 <div class="wrap">
   <div class="bar">
-    <span class="brand">POLLY_SELECTA</span><span class="ver">0.2</span>
+    <span class="brand">POLLY_SELECTA</span><span class="ver">0.3</span>
     <button id="play" aria-pressed="false" title="Play or stop (Space)">[ PLAY ]</button>
     <input id="bpm" type="number" min="30" max="300" step="1" value="112" aria-label="Tempo" title="Host tempo in BPM. Every lane's clock is worked out from it."><span class="ver">BPM</span>
     <span class="sp"></span>
@@ -560,7 +566,99 @@ function ratioLabel(x) {
 function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
 function lcm(a, b) { return a / gcd(a, b) * b; }
 
-const api = { EPS, MAXLEN, isCovered, stepHits, mod, parseGroups, groupStarts, newStep, newLane, stepDur, cycleLen, stepOffsets, isFramed, makeClock,
+/**
+ * Group builder: the Tool-style grammar of twos and threes, motifs and delays.
+ * A motif is a list of groups, separated by spaces or '+'. Each group is a length in units (8ths or 16ths):
+ *   3     one hit at the start of the group, accented
+ *   3x    a hit on every unit of the group, the first accented
+ *   3t    start hit, and the group's last unit split into a triplet
+ *   (3)   a silent group (a gap that still takes up time)
+ *   >3    the group's hits come a 16th late; >>3 an 8th late (delays never change the length)
+ *   |     a bar marker, ignored
+ * The sequence lists motifs in order, such as "A A B A"; "A*3" repeats. Empty means "A".
+ * Everything is written at 16th resolution (div 4), so 8th units are two steps.
+ * Returns { len, steps, starts, groups, err }: steps is an array of { v, pitch?, sub? } with len entries.
+ */
+function parseMotif(str, unit) {
+  const out = [];
+  for (const raw of String(str || '').replace(/\|/g, ' ').split(/[\s+,]+/).filter(Boolean)) {
+    const m = /^(>*)(\()?(\d+)(\))?([xt]?)$/i.exec(raw);
+    if (!m || (!!m[2] !== !!m[4]) || +m[3] < 1) return { err: `"${raw}" is not a group (try 3, 3x, 3t, (3) or >3)` };
+    out.push({ n: +m[3], steps: +m[3] * unit, rest: !!m[2], fill: m[5].toLowerCase() === 'x', trip: m[5].toLowerCase() === 't', delay: m[1].length });
+  }
+  return { groups: out };
+}
+function buildGroups(b) {
+  const unit = b && +b.unit === 1 ? 1 : 2, motifs = {};
+  for (const k of ['A', 'B', 'C']) {
+    const r = parseMotif(b && b[k], unit);
+    if (r.err) return { err: `Motif ${k}: ${r.err}` };
+    motifs[k] = r.groups;
+  }
+  const seqToks = String((b && b.seq) || 'A').trim().split(/\s+/).filter(Boolean);
+  const groups = [];
+  for (const t of seqToks) {
+    const m = /^([ABC])(?:\*(\d+))?$/i.exec(t);
+    if (!m) return { err: `Sequence: "${t}" should be A, B or C (A*2 repeats)` };
+    const g = motifs[m[1].toUpperCase()];
+    if (!g.length) return { err: `Sequence uses motif ${m[1].toUpperCase()}, which is empty` };
+    for (let r = 0; r < Math.min(16, +(m[2] || 1)); r++) groups.push(...g);
+  }
+  const len = groups.reduce((a, g) => a + g.steps, 0);
+  if (!len) return { err: 'Write some groups in motif A, such as 3 2 2 2' };
+  if (len > MAXLEN) return { err: `That is ${len} sixteenths; a lane holds at most ${MAXLEN} (8 bars)` };
+  const steps = Array.from({ length: len }, () => ({ v: 0 })), starts = [];
+  const put = (pos, st) => { const p = mod(pos, len); steps[p] = Object.assign({}, steps[p], st, { v: Math.max(steps[p].v, st.v) }); };
+  let at = 0;
+  for (const g of groups) {
+    starts.push(at);
+    if (!g.rest) {
+      const d = g.delay;
+      const up = b && b.octave ? { pitch: 12 } : {};
+      put(at + d, Object.assign({ v: 2 }, up));
+      if (g.fill) for (let u = 1; u < g.n; u++) put(at + u * unit + d, { v: 1 });
+      if (g.trip && g.n > 1) put(at + (g.n - 1) * unit + d, { v: 1, sub: 3 });
+      if (g.trip && g.n === 1) steps[mod(at + d, len)].sub = 3;
+    }
+    at += g.steps;
+  }
+  const off = Math.round(+(b && b.offset) || 0);
+  const rot = off ? steps.map((_, i) => steps[mod(i - off, len)]) : steps;
+  return { len, steps: rot, starts: starts.map(s => mod(s + off, len)).sort((x, y) => x - y), groups, unit };
+}
+/**
+ * How a grouping reads against bar lines when its total is written over `bars` equal bars
+ * (Tool's "combine two bars, then divide"): each inner bar line moves to the nearest group line,
+ * the earlier one on a tie. Returns e.g. { nominal: '2 × 6/8', reads: ['5/8', '7/8'] }.
+ */
+function renotate(res, bars) {
+  if (!res || res.err) return null;
+  const n = Math.max(1, Math.round(bars || 1)), len = res.len;
+  const den = (len / n) % 2 === 0 && res.starts.every(s => s % 2 === 0) ? 8 : 16, per = den === 8 ? 2 : 1;
+  const nominal = (len / n) % 1 === 0 ? `${n} × ${len / n / per}/${den}` : `${n} bars of ${+(len / n / per).toFixed(2)}/${den}`;
+  // Each inner bar line moves to a group line: the nearest one (earlier on a tie), or for the other reading the
+  // nearest group line on the opposite side. Notation follows the phrase, so both are shown.
+  const pick = other => {
+    const lines = [0];
+    for (let k = 1; k < n; k++) {
+      const target = k * len / n, prev = lines[lines.length - 1];
+      const cands = res.starts.filter(s => s > prev && s < len);
+      const before = cands.filter(s => s <= target).pop(), after = cands.find(s => s > target);
+      let best = before == null ? after : after == null ? before : (target - before <= after - target ? before : after);
+      if (other) best = best === before ? (after != null ? after : before) : (before != null ? before : after);
+      if (best == null) break;
+      lines.push(best);
+    }
+    lines.push(len);
+    const out = [];
+    for (let i = 1; i < lines.length; i++) out.push(`${(lines[i] - lines[i - 1]) / per}/${den}`);
+    return out;
+  };
+  const reads = pick(false), alt = n > 1 ? pick(true) : null;
+  return { nominal, reads, alt: alt && alt.join() !== reads.join() ? alt : null, den };
+}
+
+const api = { EPS, MAXLEN, isCovered, buildGroups, parseMotif, renotate, stepHits, mod, parseGroups, groupStarts, newStep, newLane, stepDur, cycleLen, stepOffsets, isFramed, makeClock,
   patternIndex, laneEvents, hash01, laneHasHits, audibleLanes, hitVelocity, isCycleStart, cycleStarts, songPeriod,
   forecast, converge, superMult, conceptOf, ratioLabel, gcd, lcm };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PolyEngine = api;
@@ -920,6 +1018,13 @@ function build(preset, E, soundNames) {
     if (spec.morph) l.morph = Object.assign({}, spec.morph);
     if (spec.rotate) l.rotate = Object.assign({}, spec.rotate);
     if (spec.reset) l.reset = Object.assign({}, spec.reset);
+    if (spec.build && E.buildGroups) {
+      const r = E.buildGroups(spec.build);
+      if (r.err) throw new Error(`${preset.name}: ${r.err}`);
+      l.mode = 'grid'; l.div = 4; l.len = r.len; l.groups = ''; l.chain = '';
+      r.steps.forEach((st, i) => Object.assign(l.pattern[i], E.newStep(), st));
+      l.build = JSON.parse(JSON.stringify(spec.build));
+    }
     if (spec.p) parsePattern(spec.p).forEach((st, i) => { if (i < l.pattern.length) Object.assign(l.pattern[i], st); });
     (spec.hits || []).forEach(h => { l.pattern[h].v = 1; });
     (spec.acc || []).forEach(h => { l.pattern[h].v = 2; });
@@ -1893,6 +1998,97 @@ const api = { SIXTEEN, SET };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PolySixteen = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+// Polly Selecta — "Twos and threes": the rhythm grammar behind Tool's riffs, after a video analysis of how
+// Justin Chancellor's bass and Adam Jones' guitar parts are built. Five principles:
+//  1. Count everything in twos and threes, at the 8th, the 16th and larger scales.
+//  2. Combine two bars before dividing, so groups cross the middle bar line (12/8 as 2 3 2 2 3 reads as 5/8 + 7/8).
+//  3. Delay notes, groups or whole patterns (syncopation at every scale); lengthen or shorten a group to change the bar.
+//  4. Break riffs into motifs and rearrange them like building blocks.
+//  5. Layer patterns that share a grid but group it differently.
+// Every lane here is written with the group builder (lane.build), so the Rhythm tab shows and edits its grammar.
+// The drum parts are ours; each preset keeps at least one lane on a different cycle, so the lanes drift and realign.
+(function (root) {
+'use strict';
+const SET = 'Twos and threes';
+const SRC = [['Tool (band)', 'https://en.wikipedia.org/wiki/Tool_(band)']];
+const NOTE = 'Groupings follow the analysis; the drum parts are ours.';
+const mk = (name, bpm, level, tech, notes, lanes) => ({ name, bpm, notes: Object.assign({ src: SRC }, notes), lanes,
+  tags: { set: [SET, 'Artist studies'], tech: ['Odd & mixed meter', 'Polymeter'].concat(tech || []), genre: ['Prog', 'Metal'], origin: ['Imagined'], level } });
+const hat44 = (lvl) => ({ sound: 'chat', name: 'Hat (4/4 8ths)', len: 8, div: 2, p: 'x.x.x.x.', level: lvl || 0.32 });
+const back44 = { sound: 'snare', name: 'Snare (4/4)', p: '....X.......X...' };
+
+const TOOL = [
+mk('9/8 as 3 2 2 2, kick in threes', 112, 2, ['Additive rhythm'],
+  { what: 'Principle 1 and 5. A 9/8 riff counted 3+2+2+2 instead of three even threes, the way the analysis hears the opening of "Jambi". Under it the kick divides the same bar as a compound 3+3+3, and a second layer regroups it as 2+2+2+3. A plain 4/4 hat runs against all of it.', numbers: '9/8 = 18 sixteenths against a 16-sixteenth bar: the 9/8 lanes meet the hat every 9 bars of 4/4. Open the Rhythm tab to see each lane\'s grouping. ' + NOTE, listen: 'Tool, "Jambi" (10,000 Days, 2006).' },
+  [ { sound: 'tom', name: 'Riff 3 2 2 2', build: { A: '3 2 2 2', unit: 2, octave: true } },
+    { sound: 'kick', name: 'Kick 3 3 3', build: { A: '3 3 3', unit: 2 } },
+    { sound: 'snare', name: 'Snare (group 3)', build: { A: '(3) (2) 2 (2)', unit: 2 }, level: 0.7 },
+    { sound: 'congalo', name: 'Layer 2 2 2 3', build: { A: '2 2 2 3', unit: 2 }, level: 0.55 },
+    hat44() ]),
+mk('5/8 both ways: 2+3, then 3+2', 128, 2, ['Additive rhythm'],
+  { what: 'Principle 1. The analysis points out that "The Grudge" never settles on one way of splitting 5/8: it alternates 2+3 and 3+2. The rim plays the opening idea at the 16th scale, 3 2 3 2 sixteenths, inside the same 5/8.', numbers: 'Two 5/8 bars = 20 sixteenths against 16: the riff and the 4/4 hat meet every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  [ { sound: 'kick', name: 'Kick 2 3 | 3 2', build: { A: '2 3', B: '3 2', seq: 'A B', unit: 2, bars: 2 } },
+    { sound: 'snare', name: 'Snare (second group)', build: { A: '(2) 3', B: '(3) 2', seq: 'A B', unit: 2, bars: 2 }, level: 0.75 },
+    { sound: 'clave', name: 'Rim 3 2 3 2 (16ths)', build: { A: '3x 2 3x 2', unit: 1 }, level: 0.5 },
+    hat44() ]),
+mk('12/8 as 2 3 2 2 3: reads 5/8 + 7/8', 104, 3, ['Additive rhythm', 'Tuplets'],
+  { what: 'Principle 2. Take two bars of 6/8 as one bar of 12/8 and group it 2 3 2 2 3. The groups cross the middle bar line, which is why the analysis says the "Schism" main riff is usually written 5/8 + 7/8. The tom raises the first note of each group an octave and splits the end of each three into a triplet. A ride on the dotted quarter keeps the original 6/8 pulse, and 4/4 quarters run underneath.', numbers: '12 eighths = 6 quarters, so the riff meets the 4/4 lane every 3 bars of 4/4. The builder shows 2 × 6/8 reading as 5/8 + 7/8. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  [ { sound: 'tom', name: 'Riff 2 3t 2 2 3t', build: { A: '2 3t 2 2 3t', unit: 2, bars: 2, octave: true } },
+    { sound: 'kick', name: 'Kick 2 3 2 2 3', build: { A: '2 3 2 2 3', unit: 2, bars: 2 } },
+    { sound: 'ride', name: 'Ride (6/8 pulse)', build: { A: '3 3 3 3', unit: 2, bars: 2 }, level: 0.4 },
+    { sound: 'clap', name: 'Quarters (4/4)', len: 4, div: 1, p: 'x.x.', level: 0.35 } ]),
+mk('Two 7/8 bars: reads 5/8 + 9/8', 116, 3, ['Additive rhythm'],
+  { what: 'Principle 2 again. Two bars of 7/8 regrouped 3 2 3 3 3, with the last three filled with straight 8ths, the shape the analysis finds in another "Schism" riff. The builder shows both readings, 8/8 + 6/8 by the nearest group line and 5/8 + 9/8 as it is usually written, because notation follows the phrase.', numbers: '14 eighths against a 4/4 hat of 8: they meet every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  [ { sound: 'tom', name: 'Riff 3 2 3 3 3x', build: { A: '3 2 3 3 3x', unit: 2, bars: 2, octave: true } },
+    { sound: 'kick', name: 'Kick 3 2 3 3 3', build: { A: '3 2 3 3 3', unit: 2, bars: 2 } },
+    { sound: 'snare', name: 'Snare', build: { A: '(3) 2 (3) 3 (3)', unit: 2, bars: 2 }, level: 0.7 },
+    hat44() ]),
+mk('Two 4/4 bars as 9/8 + 7/8', 100, 3, ['Additive rhythm'],
+  { what: 'Principle 2 from the other side: start from two plain bars of 4/4 and regroup the 16 eighths as 3 3 3 2 3 2, each three filled in, as in the last riff of "The Pot". It now reads as 9/8 + 7/8. A cowbell on the dotted quarter (groups of three, forever) keeps cutting across.', numbers: 'The riff is 2 bars long; the cowbell\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
+  [ { sound: 'tom', name: 'Riff 3x 3x 3x 2 3x 2', build: { A: '3x 3x 3x 2 3x 2', unit: 2, bars: 2 } },
+    { sound: 'kick', name: 'Kick 3 3 3 2 3 2', build: { A: '3 3 3 2 3 2', unit: 2, bars: 2 } },
+    back44,
+    { sound: 'agogo', name: 'Cowbell (threes)', build: { A: '3', unit: 2 }, level: 0.45 } ]),
+mk('Syncopated second bar (two 5/8)', 120, 3, ['Syncopation', 'Microtiming'],
+  { what: 'Principle 3. Two bars of 5/8 in 16ths. In the first, the middle 8ths come a 16th late, so it splits 3 2 2 3. In the second, the bar splits 3+2 and each group starts a 16th late, so every note sits just after the beat. The kick plays the same two bars straight underneath so you can hear the delay.', numbers: '20 sixteenths against 16: the riff meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  [ { sound: 'clave', name: 'Riff 3 2 2 3 | >6 >4', build: { A: '3 2 2 3', B: '>6 >4', seq: 'A B', unit: 1, bars: 2 } },
+    { sound: 'kick', name: 'Kick straight 6 4 | 6 4', build: { A: '6 4', seq: 'A A', unit: 1, bars: 2 } },
+    back44, hat44() ]),
+mk('Late downbeat: threes shifted by an 8th', 96, 3, ['Syncopation'],
+  { what: 'Principle 3 at the bar scale. Two bars of 4/4 grouped 2 3 3, but the downbeat of the second bar comes a 16th late, the move the analysis calls elegant in the "The Pot" bass riff. Heard against bar lines, it is syncopated; heard as threes, the whole riff is just shifted by an 8th. The cowbell plays those shifted threes so you can hear both at once.', numbers: 'The cowbell\'s 3-eighth cycle, delayed by an 8th, meets the 2-bar riff every 6 bars. ' + NOTE, listen: 'Tool, "The Pot" (10,000 Days, 2006).' },
+  [ { sound: 'tom', name: 'Riff 2 3 3 | >2 3 3', build: { A: '2 3 3', B: '>2 3 3', seq: 'A B', unit: 2, bars: 2, octave: true } },
+    { sound: 'kick', name: 'Kick 2 3 3', build: { A: '2 3 3', unit: 2 } },
+    back44,
+    { sound: 'agogo', name: 'Cowbell (threes, an 8th late)', build: { A: '3', unit: 2, offset: 2 }, level: 0.45 } ]),
+mk('Motif LEGO: swap one half, then the other', 124, 4, ['Additive rhythm'],
+  { what: 'Principle 4. Three 10-sixteenth motifs: A (3 3 2 2), B (2 3 2 3) and C (3, a silent 3, then 2 2). The sequence A B, C B, A C, A B replaces the first half, then the second, then moves a motif across and comes home, like the evolving riff the analysis traces in "The Grudge". The kick keeps playing motif A so you hear what changes.', numbers: '8 motifs × 10 = 80 sixteenths = 5 bars of 4/4; the kick\'s 10-sixteenth loop meets the 4/4 hat every 5 bars. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001), around 3:18.' },
+  [ { sound: 'tom', name: 'Riff A B C B A C A B', build: { A: '3x 3 2 2', B: '2 3x 2 3', C: '3x (3) 2 2', seq: 'A B C B A C A B', unit: 1, bars: 5 } },
+    { sound: 'kick', name: 'Kick (motif A)', build: { A: '3 3 2 2', unit: 1 } },
+    back44, hat44() ]),
+mk('Three times instead of two: 6/8, then 9/8', 132, 3, ['Additive rhythm'],
+  { what: 'Principle 4 as an odd structure. A three-note motif (a dotted quarter of 8ths) would make plain 6/8 if it came in pairs, but here it comes nine times, so the last pair becomes a group of three and the phrase ends with a 9/8. The analysis hears the same trick in the middle of "The Grudge". The kick marks each pair and the hat stays in 4/4.', numbers: '27 eighths: 6/8 three times, then 9/8. Against the 4/4 hat it realigns only every 27 bars of 4/4. ' + NOTE, listen: 'Tool, "The Grudge" (Lateralus, 2001).' },
+  [ { sound: 'tom', name: 'Motif 3x, nine times', build: { A: '3x', seq: 'A*9', unit: 2 } },
+    { sound: 'kick', name: 'Kick 6 6 6 9', build: { A: '6 6 6 9', unit: 2 } },
+    { sound: 'snare', name: 'Snare', build: { A: '(3) 3 (3) 3 (3) 3 (3) 3 (3)', unit: 2 }, level: 0.7 },
+    hat44() ]),
+mk('Threes, then twos: 6/8, 6/8, 2/4', 110, 2, ['Additive rhythm'],
+  { what: 'Principle 4 with two motifs: a three-note motif four times, then a two-note motif twice, as in the "Schism" riff at about 3:32. The phrase totals two bars of 4/4 but feels like 6/8, 6/8, 2/4. A dotted-quarter ride keeps the threes going underneath the twos.', numbers: 'The riff is 2 bars of 4/4; the ride\'s 3-eighth cycle meets it every 6 bars. ' + NOTE, listen: 'Tool, "Schism" (Lateralus, 2001).' },
+  [ { sound: 'tom', name: 'Riff 3x×4 2x×2', build: { A: '3x', B: '2x', seq: 'A*4 B*2', unit: 2, bars: 2, octave: true } },
+    { sound: 'kick', name: 'Kick 3 3 3 3 2 2', build: { A: '3 3 3 3 2 2', unit: 2, bars: 2 } },
+    back44,
+    { sound: 'ride', name: 'Ride (threes)', build: { A: '3', unit: 2 }, level: 0.4 } ]),
+mk('Three ways to split 7/8, layered', 118, 2, ['Additive rhythm'],
+  { what: 'Principle 5. Three lanes share one 7/8 grid but group it differently: 2 2 3, 3 2 2 and 2 3 2. Because they are the same length, they lock into one repeating polyrhythm, which the analysis says is why Tool\'s layered riffs are easy to follow: repetition makes them sound right. A 4/4 hat drifts against the whole block.', numbers: '7/8 = 14 sixteenths; the block meets the 4/4 hat every 7 bars of 4/4. ' + NOTE, listen: 'Tool, "The Pot" and "Jambi" (10,000 Days, 2006).' },
+  [ { sound: 'kick', name: 'Kick 2 2 3', build: { A: '2 2 3', unit: 2 } },
+    { sound: 'tom', name: 'Tom 3 2 2', build: { A: '3 2 2', unit: 2 }, level: 0.7 },
+    { sound: 'congahi', name: 'Conga 2 3 2', build: { A: '2x 3 2', unit: 2 }, level: 0.55 },
+    hat44(0.3) ]),
+];
+
+const api = { TOOL, SET };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PolyTool = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // Polly Selecta — preset library: the atlas conversion plus the Minimal, Drunken master and Nested tuplets collections.
 (function (root) {
 'use strict';
@@ -1901,10 +2097,11 @@ const A = typeof module !== 'undefined' && module.exports ? require('./atlas-dat
 const SX = typeof module !== 'undefined' && module.exports ? require('./sixteen.js') : root.PolySixteen;
 const MO = typeof module !== 'undefined' && module.exports ? require('./more.js') : root.PolyMore;
 const RP = typeof module !== 'undefined' && module.exports ? require('./report.js') : root.PolyReport;
+const TL = typeof module !== 'undefined' && module.exports ? require('./tool.js') : root.PolyTool;
 
 // ---------- the menu's categories ----------
 const CATS = {
-  set: ['Start here', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
+  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
   tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Microtiming', 'Interlocking', 'Tuplets', 'Timelines & cycles', 'Subdivision & speed'],
   genre: ['Foundations', 'Metal', 'Prog', 'Math rock', 'Electronic', 'Hip-hop & neo-soul', 'Jazz', 'Minimalism & art music', 'Afrobeat & African pop', 'Latin & Caribbean', 'Folk & traditional', 'Classical Indian', 'Gamelan'],
   origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Universal', 'Imagined'],
@@ -2348,7 +2545,7 @@ function drunk() {
 /** The whole library: tagged presets for the menu. */
 function library() {
   const own = P.PRESETS;
-  const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN];
+  const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN, ...TL.TOOL];
   const all = all0.filter(p => !NOT_POLY.has(p.name));
   all.forEach((p, i) => { p.id = i; p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; });
   return all;
@@ -2969,6 +3166,58 @@ function rhythmLabel(l) {
   if (l.mode === 'span') return `${l.len} in the space of ${+l.spanBeats.toFixed(3)} beat${l.spanBeats === 1 ? '' : 's'}`;
   return `${l.len} steps of 1/${l.div} beat (${+(l.len / l.div).toFixed(3)} beats)`;
 }
+// ---------- group builder (twos and threes, motifs, delays: the Tool grammar) ----------
+const BX = [
+  ['9/8 as 3 2 2 2', { A: '3 2 2 2', unit: 2, bars: 1 }, 'Count in twos and threes: 9/8 grouped 3+2+2+2 rather than three threes.'],
+  ['5/8, both ways', { A: '2 3', B: '3 2', seq: 'A B', unit: 2, bars: 2 }, 'One 5/8 bar as 2+3, the next as 3+2.'],
+  ['12/8 as 2 3 2 2 3', { A: '2 3 2 2 3', unit: 2, bars: 2, octave: true }, 'Combine two bars of 6/8, then divide: the groups cross the middle bar line, so it reads as 5/8 + 7/8.'],
+  ['Two 7/8 as 3 2 3 3 3x', { A: '3 2 3 3 3x', unit: 2, bars: 2 }, 'Two bars of 7/8 regrouped; the last three becomes straight 8ths. Notated 5/8 + 9/8.'],
+  ['Two 4/4 as 3 3 3 2 3 2', { A: '3x 3x 3x 2 3x 2', unit: 2, bars: 2 }, 'Two bars of 4/4 regrouped and filled: reads as 9/8 + 7/8.'],
+  ['Delayed second bar', { A: '3 2 2 3', B: '>6 >4', seq: 'A B', unit: 1, bars: 2 }, 'Two 5/8 bars in 16ths: the second bar\'s groups each come a 16th late (syncopation).'],
+  ['Late downbeat', { A: '2 3 3', B: '>2 3 3', seq: 'A B', unit: 2, bars: 2 }, 'The downbeat of bar 2 is delayed by a 16th, so the riff also reads as threes shifted by an 8th.'],
+  ['Motif LEGO', { A: '3 3 2 2', B: '2 3 2 3', C: '3 (3) 2 2', seq: 'A B C B A C A B', unit: 1, bars: 8 }, 'Three 10-sixteenth motifs swapped in and out: replace one half, then the other, then come home.'],
+  ['Threes, then twos', { A: '3x', B: '2x', seq: 'A*4 B*2', unit: 2, bars: 2 }, 'A three-note motif four times, then a two-note motif twice: 6/8, 6/8, 2/4.'],
+];
+const BUILD_DEF = { A: '', B: '', C: '', seq: 'A', unit: 2, offset: 0, bars: 1, octave: false };
+function laneBuild(l) { return Object.assign({}, BUILD_DEF, l.build || {}); }
+function buildReadout(b) {
+  const r = E.buildGroups(b);
+  if (r.err) return { html: `<span style="color:var(--warn)">${esc(r.err)}</span>`, r };
+  const q = E.renotate(r, b.bars), per = q.den === 8 ? 2 : 1, total = `${r.len / per}/${q.den}`;
+  const lens = r.groups.map(g => g.n);
+  return { r, html: `<b>${total}</b> in ${r.groups.length} groups (${lens.join(' ')})${+b.bars > 1 ? ` · written over ${q.nominal}, the group lines put the bar lines at <b>${q.reads.join(' + ')}</b>${q.alt ? ` (or ${q.alt.join(' + ')})` : ''}` : ''}${b.offset ? ` · whole pattern ${b.offset > 0 ? 'delayed' : 'pulled early'} by ${Math.abs(b.offset)} sixteenth${Math.abs(b.offset) > 1 ? 's' : ''}` : ''}` };
+}
+function builderHtml(l) {
+  const b = laneBuild(l), ro = buildReadout(b);
+  const tin = (k, ph, w) => `<input type="text" data-bk="${k}" value="${esc(b[k] || '')}" placeholder="${ph}" style="width:${w || 20}ch" aria-label="${k === 'seq' ? 'Sequence' : 'Motif ' + k}">`;
+  return `<div class="build">
+    <div class="ptitle" style="margin:0 0 10px"><h2>GROUPS</h2><span>Count in twos and threes, stretch groups across bar lines, delay them, and build riffs from motifs. Write it into this lane, then layer a different grouping on the next one.</span></div>
+    <div class="brow"><label>A</label>${tin('A', '3 2 2 2')}<label>B</label>${tin('B', '2 3')}<label>C</label>${tin('C', '(3) 2')}<label>SEQUENCE</label>${tin('seq', 'A A B A', 16)}</div>
+    <div class="brow"><label>UNIT</label><select data-bk="unit" title="Whether a group of 3 means three 8ths or three 16ths"><option value="2"${+b.unit !== 1 ? ' selected' : ''}>8ths ▾</option><option value="1"${+b.unit === 1 ? ' selected' : ''}>16ths ▾</option></select>
+      <label>OVER</label><input type="number" data-bk="bars" min="1" max="8" step="1" value="${b.bars}" title="Write the total over this many equal bars to see where the group lines put the bar lines"><span class="lab">BARS</span>
+      <label>DELAY ALL</label><input type="number" data-bk="offset" min="-16" max="16" step="1" value="${b.offset}" title="Move the whole pattern later (or earlier, negative) by sixteenths"><span class="lab">16THS</span>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bk="octave"${b.octave ? ' checked' : ''}> FIRST OF EACH GROUP AN OCTAVE UP</label></div>
+    <div class="bread" id="bRead">${ro.html}</div>
+    <div class="brow"><button data-act="build-write" class="hi" title="Replace this lane's steps with the grouping; its length becomes the total">[Write to lane]</button><button data-act="build-layer" title="Write a different grouping of the same length into the next empty lane, so the two layers cross">[Layer on next lane]</button><span class="sp"></span><span class="lab">EXAMPLES</span>${BX.map(([n, , tip], i) => `<button data-bex="${i}" title="${esc(tip)}">[${esc(n)}]</button>`).join('')}</div>
+    <div class="help">3 = one hit at the start of a group of three · 3x = a hit on every unit · 3t = last unit split into a triplet · (3) = silent group · &gt;3 = a 16th late, &gt;&gt;3 an 8th late · | is a bar marker · A*2 repeats a motif in the sequence.</div>
+  </div>`;
+}
+function writeBuild(l, b) {
+  const r = E.buildGroups(b);
+  if (r.err) { toast(r.err); return false; }
+  l.build = Object.assign({}, b); l.mode = 'grid'; l.div = 4; l.spanSec = 0; l.len = r.len; l.groups = ''; l.chain = '';
+  l.pattern.forEach((st, i) => { Object.assign(st, E.newStep()); delete st.nest; delete st.nudge; delete st.vel; delete st.pitch; delete st.span; if (i < r.len) Object.assign(st, r.steps[i]); });
+  return true;
+}
+/** A different grouping of the same length, for layering: all threes if they fit, else all twos, else the groups reversed. */
+function layerOf(b) {
+  const r = E.buildGroups(b); if (r.err) return null;
+  const units = r.len / (+b.unit === 1 ? 1 : 2), src = r.groups.map(g => g.n).join(' ');
+  const tries = [units % 3 === 0 ? Array(units / 3).fill(3).join(' ') : '', units % 2 === 0 ? Array(units / 2).fill(2).join(' ') : '', r.groups.map(g => g.n).reverse().join(' ')];
+  const A = tries.find(t => t && t !== src) || '';
+  return A ? { A, B: '', C: '', seq: 'A', unit: b.unit, bars: b.bars, offset: 0, octave: false } : null;
+}
+
 function renderPane() {
   renderTabs();
   const l = S.lanes[S.sel], c = colorOf(l), con = concept(l);
@@ -3002,7 +3251,7 @@ function renderPane() {
     } else h += `<div class="help" style="color:var(--mute)">Right-click a step for tuplets, nesting, nudge, velocity, pitch and probability.</div>`;
     h += `<div class="line" style="margin-top:18px;display:flex;gap:4px 14px;flex-wrap:wrap"><button data-act="clear" title="Remove every hit from this lane">[Clear lane]</button><button data-act="fill" title="Turn on every step">[Every step]</button><button data-act="shift-l" title="Move the pattern one step earlier">[Shift ←]</button><button data-act="shift-r" title="Move the pattern one step later">[Shift →]</button></div>`;
   } else if (S.tab === 'rhythm') {
-    h = head + `<div class="rows">
+    h = head + builderHtml(l) + `<div class="rows">
       ${ctl('Mode', sel('mode', [['grid', 'Grid: steps of a beat'], ['span', 'Span: steps across a time span']]), 'Span mode makes polyrhythms: 3 steps in the space of 4 beats is 3 against 4.')}
       ${l.mode === 'grid' ? ctl('Steps per beat', sel('div', [[1, '1 (quarters)'], [2, '2 (8ths)'], [3, '3 (8th triplets)'], [4, '4 (16ths)'], [5, '5 (quintuplets)'], [6, '6 (16th triplets)'], [7, '7 (septuplets)'], [8, '8 (32nds)']])) : ctl('Span in beats', num('spanBeats', 0.25, 64, 0.25), `${l.len} steps share ${l.spanBeats} beats: ratio ${l.len}:${+l.spanBeats.toFixed(3)} against quarter notes.`)}
       ${ctl('Additive grouping', txt('groups', '3+2+3') + `<button data-act="groups-len">[Set length]</button>`, 'Accents the first step of each group (Ligeti, Balkan aksak, Carnatic tāla).')}
@@ -3056,6 +3305,14 @@ function paintRange(el) {
 const STRUCT = new Set(['mode', 'morph.on', 'len', 'reset.policy', 'sound', 'coincidence', 'div']);
 function onCtl(e) {
   const t = e.target, l = S.lanes[S.sel];
+  if (t.dataset.bk) {
+    const k = t.dataset.bk, b = laneBuild(l);
+    b[k] = t.type === 'checkbox' ? t.checked : (k === 'unit' || k === 'bars' || k === 'offset') ? Math.round(+t.value || 0) : t.value;
+    if (k === 'bars') b.bars = Math.max(1, Math.min(8, b.bars || 1));
+    l.build = b; save();
+    const el = $('bRead'); if (el) el.innerHTML = buildReadout(b).html;
+    return;
+  }
   if (t.dataset.k) {
     const k = t.dataset.k; let v;
     if (t.type === 'checkbox') v = t.checked; else if (t.type === 'text' || k === 'mode' || k === 'reset.policy') v = t.value; else v = +t.value;
@@ -3107,6 +3364,8 @@ $('pane').addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) { const i = +st.dataset.step; if (e.altKey) { S.pick = i; renderPane(); return; } S.pick = i; toggleStep(S.sel, i, e.shiftKey); return; }
   const r = e.target.closest('[data-ratio]'); if (r) { edit(() => { l.tempo = +r.dataset.ratio; l.tempoMap = null; }); return; }
   const pv = e.target.closest('[data-pivot]'); if (pv) { edit(() => { l.tempo = Math.max(0.05, Math.min(8, l.tempo * +pv.dataset.pivot)); }); return; }
+  const bx = e.target.closest('[data-bex]');
+  if (bx) { const [n, ex] = BX[+bx.dataset.bex]; l.build = Object.assign({}, BUILD_DEF, ex); save(); renderPane(); toast(`Example "${n}" loaded into the builder. [Write to lane] to hear it.`); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'clear') edit(() => l.pattern.forEach(s => { s.v = 0; s.sub = 1; s.prob = 1; }));
@@ -3114,6 +3373,15 @@ $('pane').addEventListener('click', e => {
   else if (act === 'shift-l' || act === 'shift-r') edit(() => { const seg = l.pattern.slice(0, l.len); const k = act === 'shift-l' ? 1 : l.len - 1; const r2 = seg.slice(k).concat(seg.slice(0, k)); r2.forEach((s, i) => { l.pattern[i] = s; }); });
   else if (act === 'groups-len') { const g = E.parseGroups(l.groups); if (g.length) edit(() => { l.len = Math.min(128, g.reduce((x, y) => x + y, 0)); }); }
   else if (act === 'chain-len') { const g = E.parseGroups(l.chain); if (g.length) edit(() => { l.len = Math.min(128, g.reduce((x, y) => x + y, 0)); l.groups = ''; let acc = 0; for (const n of g) { if (acc < 128) l.pattern[acc].v = Math.max(l.pattern[acc].v, 2); acc += n; } }); }
+  else if (act === 'build-write') { const b = laneBuild(l); if (E.buildGroups(b).err) { toast(E.buildGroups(b).err); return; } edit(() => writeBuild(l, b)); toast(`${l.name}: grouping written, ${l.len} sixteenths long.`); }
+  else if (act === 'build-layer') {
+    const b2 = layerOf(laneBuild(l)); if (!b2) { toast('Write a grouping in motif A first'); return; }
+    const j = S.lanes.findIndex((x, i) => i > S.sel && !E.laneHasHits(x) && !x.coincidence);
+    const k = j >= 0 ? j : S.lanes.findIndex((x, i) => i !== S.sel && !E.laneHasHits(x) && !x.coincidence);
+    if (k < 0) { toast('No empty lane left to layer on'); return; }
+    edit(() => { writeBuild(S.lanes[k], b2); S.lanes[k].mute = false; });
+    toast(`Layered ${b2.A} on ${S.lanes[k].name} against ${(laneBuild(l).A || '').trim()}.`);
+  }
   else if (act === 'twin') {
     const j = S.lanes.findIndex((x, i) => i !== S.sel && !E.laneHasHits(x) && !x.coincidence);
     if (j < 0) { toast('No empty pad left for the twin'); return; }

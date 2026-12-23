@@ -6,10 +6,11 @@ const A = typeof module !== 'undefined' && module.exports ? require('./atlas-dat
 const SX = typeof module !== 'undefined' && module.exports ? require('./sixteen.js') : root.PolySixteen;
 const MO = typeof module !== 'undefined' && module.exports ? require('./more.js') : root.PolyMore;
 const RP = typeof module !== 'undefined' && module.exports ? require('./report.js') : root.PolyReport;
+const TL = typeof module !== 'undefined' && module.exports ? require('./tool.js') : root.PolyTool;
 
 // ---------- the menu's categories ----------
 const CATS = {
-  set: ['Start here', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
+  set: ['Start here', 'Twos and threes', 'Resolves in 16 bars', 'Artist studies', 'Atlas patterns', 'From the report', 'African & diaspora', 'Electronic & IDM', 'Minimal', 'Drunken master', 'Nested tuplets'],
   tech: ['Polyrhythm', 'Polymeter', 'Polytempo', 'Odd & mixed meter', 'Microtiming', 'Interlocking', 'Tuplets', 'Timelines & cycles', 'Subdivision & speed'],
   genre: ['Foundations', 'Metal', 'Prog', 'Math rock', 'Electronic', 'Hip-hop & neo-soul', 'Jazz', 'Minimalism & art music', 'Afrobeat & African pop', 'Latin & Caribbean', 'Folk & traditional', 'Classical Indian', 'Gamelan'],
   origin: ['West Africa', 'Central & East Africa', 'Southern Africa', 'North Africa', 'Cuba & Caribbean', 'South America', 'North America', 'Europe', 'Balkans & Turkey', 'Middle East', 'South Asia', 'Southeast Asia', 'East Asia', 'Oceania', 'Universal', 'Imagined'],
@@ -453,7 +454,7 @@ function drunk() {
 /** The whole library: tagged presets for the menu. */
 function library() {
   const own = P.PRESETS;
-  const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN];
+  const all0 = [...own, ...NESTED, ...MINIMAL, ...drunk(), ...atlasPresets(), ...RP.REPORT, ...MO.MORE, ...SX.SIXTEEN, ...TL.TOOL];
   const all = all0.filter(p => !NOT_POLY.has(p.name));
   all.forEach((p, i) => { p.id = i; p.tags = p.tags || { set: [], tech: [], genre: [], origin: [], level: 2 }; });
   return all;

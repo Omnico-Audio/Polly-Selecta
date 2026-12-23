@@ -609,6 +609,58 @@ function rhythmLabel(l) {
   if (l.mode === 'span') return `${l.len} in the space of ${+l.spanBeats.toFixed(3)} beat${l.spanBeats === 1 ? '' : 's'}`;
   return `${l.len} steps of 1/${l.div} beat (${+(l.len / l.div).toFixed(3)} beats)`;
 }
+// ---------- group builder (twos and threes, motifs, delays: the Tool grammar) ----------
+const BX = [
+  ['9/8 as 3 2 2 2', { A: '3 2 2 2', unit: 2, bars: 1 }, 'Count in twos and threes: 9/8 grouped 3+2+2+2 rather than three threes.'],
+  ['5/8, both ways', { A: '2 3', B: '3 2', seq: 'A B', unit: 2, bars: 2 }, 'One 5/8 bar as 2+3, the next as 3+2.'],
+  ['12/8 as 2 3 2 2 3', { A: '2 3 2 2 3', unit: 2, bars: 2, octave: true }, 'Combine two bars of 6/8, then divide: the groups cross the middle bar line, so it reads as 5/8 + 7/8.'],
+  ['Two 7/8 as 3 2 3 3 3x', { A: '3 2 3 3 3x', unit: 2, bars: 2 }, 'Two bars of 7/8 regrouped; the last three becomes straight 8ths. Notated 5/8 + 9/8.'],
+  ['Two 4/4 as 3 3 3 2 3 2', { A: '3x 3x 3x 2 3x 2', unit: 2, bars: 2 }, 'Two bars of 4/4 regrouped and filled: reads as 9/8 + 7/8.'],
+  ['Delayed second bar', { A: '3 2 2 3', B: '>6 >4', seq: 'A B', unit: 1, bars: 2 }, 'Two 5/8 bars in 16ths: the second bar\'s groups each come a 16th late (syncopation).'],
+  ['Late downbeat', { A: '2 3 3', B: '>2 3 3', seq: 'A B', unit: 2, bars: 2 }, 'The downbeat of bar 2 is delayed by a 16th, so the riff also reads as threes shifted by an 8th.'],
+  ['Motif LEGO', { A: '3 3 2 2', B: '2 3 2 3', C: '3 (3) 2 2', seq: 'A B C B A C A B', unit: 1, bars: 8 }, 'Three 10-sixteenth motifs swapped in and out: replace one half, then the other, then come home.'],
+  ['Threes, then twos', { A: '3x', B: '2x', seq: 'A*4 B*2', unit: 2, bars: 2 }, 'A three-note motif four times, then a two-note motif twice: 6/8, 6/8, 2/4.'],
+];
+const BUILD_DEF = { A: '', B: '', C: '', seq: 'A', unit: 2, offset: 0, bars: 1, octave: false };
+function laneBuild(l) { return Object.assign({}, BUILD_DEF, l.build || {}); }
+function buildReadout(b) {
+  const r = E.buildGroups(b);
+  if (r.err) return { html: `<span style="color:var(--warn)">${esc(r.err)}</span>`, r };
+  const q = E.renotate(r, b.bars), per = q.den === 8 ? 2 : 1, total = `${r.len / per}/${q.den}`;
+  const lens = r.groups.map(g => g.n);
+  return { r, html: `<b>${total}</b> in ${r.groups.length} groups (${lens.join(' ')})${+b.bars > 1 ? ` · written over ${q.nominal}, the group lines put the bar lines at <b>${q.reads.join(' + ')}</b>${q.alt ? ` (or ${q.alt.join(' + ')})` : ''}` : ''}${b.offset ? ` · whole pattern ${b.offset > 0 ? 'delayed' : 'pulled early'} by ${Math.abs(b.offset)} sixteenth${Math.abs(b.offset) > 1 ? 's' : ''}` : ''}` };
+}
+function builderHtml(l) {
+  const b = laneBuild(l), ro = buildReadout(b);
+  const tin = (k, ph, w) => `<input type="text" data-bk="${k}" value="${esc(b[k] || '')}" placeholder="${ph}" style="width:${w || 20}ch" aria-label="${k === 'seq' ? 'Sequence' : 'Motif ' + k}">`;
+  return `<div class="build">
+    <div class="ptitle" style="margin:0 0 10px"><h2>GROUPS</h2><span>Count in twos and threes, stretch groups across bar lines, delay them, and build riffs from motifs. Write it into this lane, then layer a different grouping on the next one.</span></div>
+    <div class="brow"><label>A</label>${tin('A', '3 2 2 2')}<label>B</label>${tin('B', '2 3')}<label>C</label>${tin('C', '(3) 2')}<label>SEQUENCE</label>${tin('seq', 'A A B A', 16)}</div>
+    <div class="brow"><label>UNIT</label><select data-bk="unit" title="Whether a group of 3 means three 8ths or three 16ths"><option value="2"${+b.unit !== 1 ? ' selected' : ''}>8ths ▾</option><option value="1"${+b.unit === 1 ? ' selected' : ''}>16ths ▾</option></select>
+      <label>OVER</label><input type="number" data-bk="bars" min="1" max="8" step="1" value="${b.bars}" title="Write the total over this many equal bars to see where the group lines put the bar lines"><span class="lab">BARS</span>
+      <label>DELAY ALL</label><input type="number" data-bk="offset" min="-16" max="16" step="1" value="${b.offset}" title="Move the whole pattern later (or earlier, negative) by sixteenths"><span class="lab">16THS</span>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-bk="octave"${b.octave ? ' checked' : ''}> FIRST OF EACH GROUP AN OCTAVE UP</label></div>
+    <div class="bread" id="bRead">${ro.html}</div>
+    <div class="brow"><button data-act="build-write" class="hi" title="Replace this lane's steps with the grouping; its length becomes the total">[Write to lane]</button><button data-act="build-layer" title="Write a different grouping of the same length into the next empty lane, so the two layers cross">[Layer on next lane]</button><span class="sp"></span><span class="lab">EXAMPLES</span>${BX.map(([n, , tip], i) => `<button data-bex="${i}" title="${esc(tip)}">[${esc(n)}]</button>`).join('')}</div>
+    <div class="help">3 = one hit at the start of a group of three · 3x = a hit on every unit · 3t = last unit split into a triplet · (3) = silent group · &gt;3 = a 16th late, &gt;&gt;3 an 8th late · | is a bar marker · A*2 repeats a motif in the sequence.</div>
+  </div>`;
+}
+function writeBuild(l, b) {
+  const r = E.buildGroups(b);
+  if (r.err) { toast(r.err); return false; }
+  l.build = Object.assign({}, b); l.mode = 'grid'; l.div = 4; l.spanSec = 0; l.len = r.len; l.groups = ''; l.chain = '';
+  l.pattern.forEach((st, i) => { Object.assign(st, E.newStep()); delete st.nest; delete st.nudge; delete st.vel; delete st.pitch; delete st.span; if (i < r.len) Object.assign(st, r.steps[i]); });
+  return true;
+}
+/** A different grouping of the same length, for layering: all threes if they fit, else all twos, else the groups reversed. */
+function layerOf(b) {
+  const r = E.buildGroups(b); if (r.err) return null;
+  const units = r.len / (+b.unit === 1 ? 1 : 2), src = r.groups.map(g => g.n).join(' ');
+  const tries = [units % 3 === 0 ? Array(units / 3).fill(3).join(' ') : '', units % 2 === 0 ? Array(units / 2).fill(2).join(' ') : '', r.groups.map(g => g.n).reverse().join(' ')];
+  const A = tries.find(t => t && t !== src) || '';
+  return A ? { A, B: '', C: '', seq: 'A', unit: b.unit, bars: b.bars, offset: 0, octave: false } : null;
+}
+
 function renderPane() {
   renderTabs();
   const l = S.lanes[S.sel], c = colorOf(l), con = concept(l);
@@ -642,7 +694,7 @@ function renderPane() {
     } else h += `<div class="help" style="color:var(--mute)">Right-click a step for tuplets, nesting, nudge, velocity, pitch and probability.</div>`;
     h += `<div class="line" style="margin-top:18px;display:flex;gap:4px 14px;flex-wrap:wrap"><button data-act="clear" title="Remove every hit from this lane">[Clear lane]</button><button data-act="fill" title="Turn on every step">[Every step]</button><button data-act="shift-l" title="Move the pattern one step earlier">[Shift ←]</button><button data-act="shift-r" title="Move the pattern one step later">[Shift →]</button></div>`;
   } else if (S.tab === 'rhythm') {
-    h = head + `<div class="rows">
+    h = head + builderHtml(l) + `<div class="rows">
       ${ctl('Mode', sel('mode', [['grid', 'Grid: steps of a beat'], ['span', 'Span: steps across a time span']]), 'Span mode makes polyrhythms: 3 steps in the space of 4 beats is 3 against 4.')}
       ${l.mode === 'grid' ? ctl('Steps per beat', sel('div', [[1, '1 (quarters)'], [2, '2 (8ths)'], [3, '3 (8th triplets)'], [4, '4 (16ths)'], [5, '5 (quintuplets)'], [6, '6 (16th triplets)'], [7, '7 (septuplets)'], [8, '8 (32nds)']])) : ctl('Span in beats', num('spanBeats', 0.25, 64, 0.25), `${l.len} steps share ${l.spanBeats} beats: ratio ${l.len}:${+l.spanBeats.toFixed(3)} against quarter notes.`)}
       ${ctl('Additive grouping', txt('groups', '3+2+3') + `<button data-act="groups-len">[Set length]</button>`, 'Accents the first step of each group (Ligeti, Balkan aksak, Carnatic tāla).')}
@@ -696,6 +748,14 @@ function paintRange(el) {
 const STRUCT = new Set(['mode', 'morph.on', 'len', 'reset.policy', 'sound', 'coincidence', 'div']);
 function onCtl(e) {
   const t = e.target, l = S.lanes[S.sel];
+  if (t.dataset.bk) {
+    const k = t.dataset.bk, b = laneBuild(l);
+    b[k] = t.type === 'checkbox' ? t.checked : (k === 'unit' || k === 'bars' || k === 'offset') ? Math.round(+t.value || 0) : t.value;
+    if (k === 'bars') b.bars = Math.max(1, Math.min(8, b.bars || 1));
+    l.build = b; save();
+    const el = $('bRead'); if (el) el.innerHTML = buildReadout(b).html;
+    return;
+  }
   if (t.dataset.k) {
     const k = t.dataset.k; let v;
     if (t.type === 'checkbox') v = t.checked; else if (t.type === 'text' || k === 'mode' || k === 'reset.policy') v = t.value; else v = +t.value;
@@ -747,6 +807,8 @@ $('pane').addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) { const i = +st.dataset.step; if (e.altKey) { S.pick = i; renderPane(); return; } S.pick = i; toggleStep(S.sel, i, e.shiftKey); return; }
   const r = e.target.closest('[data-ratio]'); if (r) { edit(() => { l.tempo = +r.dataset.ratio; l.tempoMap = null; }); return; }
   const pv = e.target.closest('[data-pivot]'); if (pv) { edit(() => { l.tempo = Math.max(0.05, Math.min(8, l.tempo * +pv.dataset.pivot)); }); return; }
+  const bx = e.target.closest('[data-bex]');
+  if (bx) { const [n, ex] = BX[+bx.dataset.bex]; l.build = Object.assign({}, BUILD_DEF, ex); save(); renderPane(); toast(`Example "${n}" loaded into the builder. [Write to lane] to hear it.`); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'clear') edit(() => l.pattern.forEach(s => { s.v = 0; s.sub = 1; s.prob = 1; }));
@@ -754,6 +816,15 @@ $('pane').addEventListener('click', e => {
   else if (act === 'shift-l' || act === 'shift-r') edit(() => { const seg = l.pattern.slice(0, l.len); const k = act === 'shift-l' ? 1 : l.len - 1; const r2 = seg.slice(k).concat(seg.slice(0, k)); r2.forEach((s, i) => { l.pattern[i] = s; }); });
   else if (act === 'groups-len') { const g = E.parseGroups(l.groups); if (g.length) edit(() => { l.len = Math.min(128, g.reduce((x, y) => x + y, 0)); }); }
   else if (act === 'chain-len') { const g = E.parseGroups(l.chain); if (g.length) edit(() => { l.len = Math.min(128, g.reduce((x, y) => x + y, 0)); l.groups = ''; let acc = 0; for (const n of g) { if (acc < 128) l.pattern[acc].v = Math.max(l.pattern[acc].v, 2); acc += n; } }); }
+  else if (act === 'build-write') { const b = laneBuild(l); if (E.buildGroups(b).err) { toast(E.buildGroups(b).err); return; } edit(() => writeBuild(l, b)); toast(`${l.name}: grouping written, ${l.len} sixteenths long.`); }
+  else if (act === 'build-layer') {
+    const b2 = layerOf(laneBuild(l)); if (!b2) { toast('Write a grouping in motif A first'); return; }
+    const j = S.lanes.findIndex((x, i) => i > S.sel && !E.laneHasHits(x) && !x.coincidence);
+    const k = j >= 0 ? j : S.lanes.findIndex((x, i) => i !== S.sel && !E.laneHasHits(x) && !x.coincidence);
+    if (k < 0) { toast('No empty lane left to layer on'); return; }
+    edit(() => { writeBuild(S.lanes[k], b2); S.lanes[k].mute = false; });
+    toast(`Layered ${b2.A} on ${S.lanes[k].name} against ${(laneBuild(l).A || '').trim()}.`);
+  }
   else if (act === 'twin') {
     const j = S.lanes.findIndex((x, i) => i !== S.sel && !E.laneHasHits(x) && !x.coincidence);
     if (j < 0) { toast('No empty pad left for the twin'); return; }

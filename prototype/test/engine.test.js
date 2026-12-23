@@ -156,4 +156,36 @@ t('128-step lane spans 8 bars', () => {
   assert.strictEqual(E.cycleLen(l, bpm), 32);
   assert.strictEqual(E.laneEvents(l, 0, 32, bpm).length, 128);
 });
+t('group builder: twos and threes at 8th and 16th scale', () => {
+  const r = E.buildGroups({ A: '3 2 2 2' });
+  assert.strictEqual(r.len, 18);
+  assert.strictEqual(r.steps.map(s => s.v === 2 ? 'X' : s.v ? 'x' : '.').join(''), 'X.....X...X...X...');
+  assert.strictEqual(E.buildGroups({ A: '3 2', unit: 1 }).len, 5);
+  assert.strictEqual(E.buildGroups({ A: '3x' }).steps.map(s => s.v).join(''), '201010');
+  const t3 = E.buildGroups({ A: '3t' }); assert.strictEqual(t3.steps[4].sub, 3);
+  assert.strictEqual(E.buildGroups({ A: '(3) 2' }).steps.filter(s => s.v).length, 1);
+  assert.strictEqual(E.buildGroups({ A: '3', octave: true }).steps[0].pitch, 12);
+});
+t('group builder: delays, offsets, motifs and errors', () => {
+  const d = E.buildGroups({ A: '>2 >>2' });
+  assert.deepStrictEqual(d.steps.map((s, i) => s.v ? i : -1).filter(i => i >= 0), [1, 6]);
+  assert.strictEqual(E.buildGroups({ A: '>>>2' }).steps[3].v, 2); // three 16ths late
+  const o = E.buildGroups({ A: '2 2', offset: 2 });
+  assert.deepStrictEqual(o.steps.map((s, i) => s.v ? i : -1).filter(i => i >= 0), [2, 6]);
+  const m = E.buildGroups({ A: '3', B: '2', seq: 'A*2 B' });
+  assert.strictEqual(m.len, 16); assert.deepStrictEqual(m.starts, [0, 6, 12]);
+  assert.ok(E.buildGroups({ A: '3 q' }).err); assert.ok(E.buildGroups({ A: '3', seq: 'A D' }).err);
+  assert.ok(E.buildGroups({ A: '', seq: 'A' }).err); assert.ok(E.buildGroups({ A: '3', seq: 'B' }).err);
+  assert.ok(E.buildGroups({ A: '8', seq: 'A*9' }).err); // 144 sixteenths is over the 128 limit
+  const w = E.buildGroups({ A: '>2' }); assert.strictEqual(w.steps[1].v, 2);
+});
+t('renotation: combining bars moves the bar line to a group line', () => {
+  const rd = (A, n) => { const q = E.renotate(E.buildGroups({ A }), n); return [q.nominal, q.reads.join('+'), q.alt ? q.alt.join('+') : '']; };
+  assert.deepStrictEqual(rd('2 3 2 2 3', 2), ['2 × 6/8', '5/8+7/8', '7/8+5/8']); // Schism
+  assert.deepStrictEqual(rd('3 2 3 3 3x', 2), ['2 × 7/8', '8/8+6/8', '5/8+9/8']); // notated 5/8 + 9/8
+  assert.deepStrictEqual(rd('3x 3x 3x 2 3x 2', 2), ['2 × 8/8', '9/8+7/8', '6/8+10/8']); // The Pot
+  assert.deepStrictEqual(rd('3 3 2 2', 2), ['2 × 5/8', '6/8+4/8', '3/8+7/8']); // The Grudge: 6/8 + 2/4
+  assert.deepStrictEqual(rd('3 3 3', 1), ['1 × 9/8', '9/8', '']);
+  assert.strictEqual(E.renotate(E.buildGroups({ A: '3 2', unit: 1 }), 1).den, 16);
+});
 console.log('nested tests passed');

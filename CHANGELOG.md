@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3
+
+- **Groups builder.** A new section in the Rhythm tab builds riffs the way Tool's are built, following the five principles in a video analysis of their bass and guitar parts:
+  1. **Count in twos and threes.** Write groups such as `3 2 2 2` at 8th or 16th scale. A group can be a single accented hit (`3`), filled (`3x`), end in a triplet (`3t`) or stay silent (`(3)`).
+  2. **Combine bars before dividing.** Write the total over several bars and the builder shows where the group lines put the bar lines. It gives both the nearest reading and the other one, because Tool's notation follows the phrase: 2 3 2 2 3 over two bars of 6/8 reads as 5/8 + 7/8.
+  3. **Delay.** Make a group a 16th late (`>3`) or an 8th late (`>>3`), or delay the whole pattern. Lengthening or shortening a group changes the bar length.
+  4. **Motifs.** Write motifs A, B and C, then arrange them in a sequence such as `A B C B` (`A*3` repeats one).
+  5. **Layering.** [Layer on next lane] writes a different grouping of the same length into the next empty lane.
+- An option raises the first note of each group an octave.
+- Nine example buttons load groupings from the analysis into the builder.
+- **"Twos and threes" collection.** Eleven presets, one or more principles each, built from the groupings in "Jambi", "The Grudge", "Schism" and "The Pot". Every preset keeps a lane on another cycle, so it drifts and realigns after 3 to 27 bars. The drum parts are ours.
+- The library now has 118 presets.
+
 ## 0.2
 
 - **The Selecta family look.** Polly Selecta now looks and works like Pullup Selecta and Nodal Selecta, so you can move between them without relearning anything. It uses the shared Matrix Pastel colours, monospaced type and bracketed controls, with amethyst as its own accent.
