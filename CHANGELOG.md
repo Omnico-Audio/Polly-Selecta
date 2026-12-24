@@ -12,6 +12,7 @@
 - Nine example buttons load groupings from the analysis into the builder.
 - **"Twos and threes" collection.** Eleven presets, one or more principles each, built from the groupings in "Jambi", "The Grudge", "Schism" and "The Pot". Every preset keeps a lane on another cycle, so it drifts and realigns after 3 to 27 bars. The drum parts are ours.
 - The library now has 118 presets.
+- **Windows is a Phase 1 target.** The plugin will build as a VST3 and standalone app for both macOS (Apple Silicon) and Windows (x64), with CI building and testing both, as Pullup Selecta does.
 - **Simpler preset browser.**
   - Tabs along the top: [All] first, then Start here, Collections, Technique, Genre and Origin, with [User] last.
   - Complexity is now a LEVEL filter you can combine with any tab, instead of a column of its own.

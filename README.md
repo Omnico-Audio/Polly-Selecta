@@ -4,7 +4,9 @@ A drum sampler and sequencer built around **polyrhythm, polymeter and polytempo*
 
 Polly Selecta is part of the Selecta sequencer family and follows the family development brief: the shared Matrix Pastel look and layout, with **amethyst `#A98BDB`** as its accent.
 
-This repository currently holds **Phase 0**, the browser prototype (version 0.3). Phase 1, the JUCE VST3 plugin, will live alongside it; the prototype's engine and tests are the reference it must match.
+This repository currently holds **Phase 0**, the browser prototype (version 0.3). Phase 1, the JUCE plugin in C++, will live alongside it; the prototype's engine and tests are the reference it must match.
+
+**Platforms.** Polly Selecta will be a free VST3 and standalone app for **macOS (Apple Silicon) and Windows (x64)**, built the same way as Pullup Selecta. Each push builds both on GitHub Actions and runs the engine tests on both. A new version is released with a macOS zip and a Windows zip, and a Windows failure never holds back the macOS release. The editor window is resizable on both. The browser prototype already runs on Windows in any current Chrome, Edge or Firefox.
 
 ## The prototype
 
