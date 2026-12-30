@@ -4,9 +4,29 @@ A drum sampler and sequencer built around **polyrhythm, polymeter and polytempo*
 
 Polly Selecta is part of the Selecta sequencer family and follows the family development brief: the shared Matrix Pastel look and layout, with **amethyst `#A98BDB`** as its accent.
 
-This repository currently holds **Phase 0**, the browser prototype (version 0.3). Phase 1, the JUCE plugin in C++, will live alongside it; the prototype's engine and tests are the reference it must match.
+**Version 0.4 is the first plugin**, in C++ with JUCE: a free plugin, as VST3, CLAP and a standalone app for macOS (Apple Silicon) and Windows (x64), and AU on macOS. The browser prototype (0.3) stays here as the reference: the plugin's engine is checked against it hit by hit on all 118 presets. [How to install](docs/INSTALL.md).
 
-**Platforms.** Polly Selecta will be a free VST3 and standalone app for **macOS (Apple Silicon) and Windows (x64)**, built the same way as Pullup Selecta. Each push builds both on GitHub Actions and runs the engine tests on both. A new version is released with a macOS zip and a Windows zip, and a Windows failure never holds back the macOS release. The editor window is resizable on both. The browser prototype already runs on Windows in any current Chrome, Edge or Firefox.
+## The plugin
+
+- **Lanes drift, as in the prototype.** Eight lanes, three clocks each, the realignment forecast, the convergence flag, the Groups builder, nested tuplets, grid and circle views, and all 118 presets.
+- **Phrase Lock** (Perform tab, off until you turn it on) brings every lane back together every 8, 16 or 32 bars. [D] on a lane lets that one keep drifting. The forecast takes the lock into account.
+- **Eight patterns** with an A/B morph that drops the quietest hits first. Morphing into an empty pattern strips the groove back to its kick. Eight snapshots, hold-to-change, mute groups, MIDI learn, and a morph you can record.
+- **Out of the plugin:** eight stereo outputs, a duck signal from the kick pattern, MIDI out with General MIDI, TR-8S and Digitakt note maps, and MIDI you can drag into the DAW, either one phrase or the last 8 bars as you played them.
+- **Club Pass** per sound: role filters, punch, sub, tuning to a key, level and a layer. Off until you switch it on.
+- **Floor meter**, with an optional guard that puts the kick, snare or hats back when a bar drifts too far.
+- **Undo for every edit**, samples saved inside the project, and your own presets as files.
+
+### Build it
+
+You need access to the private `selecta-core` repo. Put a checkout in `third_party/selecta-core`, pass `-DSELECTA_CORE_DIR=<path>`, or let CMake download it with your own GitHub access.
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release     # downloads JUCE 9.0.7 and clap-juce-extensions
+cmake --build build --config Release -j 4
+ctest --test-dir build -C Release             # the engine against the prototype, the plugin as a DAW drives it, selecta-core
+```
+
+After changing the prototype's engine or presets, run `node tools/export_presets.cjs` and `node tools/make_reference.cjs`.
 
 ## The prototype
 
@@ -28,6 +48,11 @@ Sounds are synthesized placeholders.
 
 | Path | What it is |
 | --- | --- |
+| `Source/engine/` | The C++ engine, presets, kit, bar planner and voices. No JUCE. |
+| `Source/plugin/` | The JUCE plugin and its editor. |
+| `third_party/selecta-core/` | Not in this repo. The shared Selecta library is private; the build fetches it at the commit named in `CMakeLists.txt`. |
+| `presets/presets.json` | The 118 presets, exported from the prototype. |
+| `tests/` | `EngineGolden.cpp` (against the prototype) and `PluginTests.cpp`. |
 | `prototype/src/engine.js` | Timing engine: lane clocks from song position, tuplets, nudges, reset policies, forecast, convergence. No DOM or audio. |
 | `prototype/src/kit.js` | Synthesized starter kit (pure math to Float32Array). |
 | `prototype/src/presets.js` | Preset builder, pattern parser, lane slot order. |
@@ -38,7 +63,7 @@ Sounds are synthesized placeholders.
 | `CHANGELOG.md` | What changed in each version. |
 | `assets/logo/` | Logo (Interference mark), SVG and PNG, and the script that draws it. |
 
-## Build and test
+## Build and test the prototype
 
 ```sh
 cd prototype
@@ -53,3 +78,7 @@ python3 test/tool.py             # Groups builder, layering and the Twos and thr
 ```
 
 The browser tests expect Chrome at `/usr/bin/google-chrome`; change `executable_path` in the scripts if yours lives elsewhere.
+
+## Licensing
+
+Polly Selecta is built on **JUCE**, used under the commercial JUCE licence rather than the AGPLv3, as with the other Selecta plugins. The CLAP wrapper (clap-juce-extensions) and the VST3 SDK are MIT-licensed. The source is © Omnico Audio, all rights reserved.
