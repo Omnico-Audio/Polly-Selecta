@@ -4,7 +4,7 @@ A drum sampler and sequencer built around **polyrhythm, polymeter and polytempo*
 
 Polly Selecta is part of the Selecta sequencer family and follows the family development brief: the shared Matrix Pastel look and layout, with **amethyst `#A98BDB`** as its accent.
 
-**Version 0.4 is the first plugin**, in C++ with JUCE: a free plugin, as VST3, CLAP and a standalone app for macOS (Apple Silicon) and Windows (x64), and AU on macOS. The browser prototype (0.3) stays here as the reference: the plugin's engine is checked against it hit by hit on all 118 presets. [How to install](docs/INSTALL.md).
+**Version 0.4 is the first plugin**, in C++ with JUCE: a free plugin, as VST3, CLAP and a standalone app for macOS (Apple Silicon and Intel) and Windows (x64), and AU on macOS. The browser prototype (0.3) stays here as the reference: the plugin's engine is checked against it hit by hit on all 118 presets. [How to install](docs/INSTALL.md).
 
 ## The plugin
 

@@ -2,7 +2,7 @@
 
 ## 0.4
 
-- **Polly Selecta is a plugin.** VST3, CLAP and standalone, plus AU on macOS. Everything in the prototype came along: three clocks per lane, the forecast, the convergence flag, the Groups builder, both views and all 118 presets, which play the same hits at the same times.
+- **Polly Selecta is a plugin.** VST3, CLAP and standalone, plus AU on macOS. The Mac version runs on Apple Silicon and Intel. Everything in the prototype came along: three clocks per lane, the forecast, the convergence flag, the Groups builder, both views and all 118 presets, which play the same hits at the same times.
 - **It keeps drifting.** The new Phrase Lock is off until you ask for it. Set it to 8, 16 or 32 bars and every lane comes home on the phrase; press [D] on a lane to let that one keep its own clock.
 - **Play it live.** Eight patterns, a morph between them, eight snapshots, hold-to-change, mute groups and MIDI learn, all on the new Perform tab. Changes wait for the next beat, bar or phrase.
 - **Get it out.** Eight stereo outputs, a duck signal that follows the kick pattern even when the kick is muted, MIDI out for a TR-8S, a Digitakt or any General MIDI drum sound, and MIDI you can drag into your DAW.
