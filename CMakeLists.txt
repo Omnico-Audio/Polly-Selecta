@@ -18,8 +18,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(MSVC)
     add_compile_options(/utf-8)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang") # build logs are public, so warnings mustn't quote selecta-core's code
+    add_compile_options(-fno-caret-diagnostics)
 else()
-    add_compile_options(-fno-diagnostics-show-caret) # build logs are public, so warnings mustn't quote selecta-core's code
+    add_compile_options(-fno-diagnostics-show-caret)
 endif()
 
 option(PL_BUILD_PLUGIN "Build the JUCE plugin (needs JUCE)" ON)
