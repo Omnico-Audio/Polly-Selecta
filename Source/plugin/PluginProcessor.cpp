@@ -668,6 +668,7 @@ void Processor::setStateInformation (const void* data, int size)
 // ---- your presets -------------------------------------------------------------------------------------------------------
 juce::File Processor::userFolder()
 {
+    if (testFolder != juce::File()) return testFolder;
     auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
    #if JUCE_MAC
     base = base.getChildFile ("Application Support");

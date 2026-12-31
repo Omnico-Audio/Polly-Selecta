@@ -80,6 +80,7 @@ static void shot (Editor& e, const juce::File& f) { const auto img = e.createCom
 int main (int argc, char** argv)
 {
     const auto tmp = juce::File::createTempFile ("polly"); tmp.createDirectory();
+    Processor::testFolder = tmp.getChildFile ("Presets");
    #if ! JUCE_WINDOWS
     setenv ("HOME", tmp.getFullPathName().toRawUTF8(), 1); setenv ("XDG_CONFIG_HOME", tmp.getFullPathName().toRawUTF8(), 1);   // keeps test presets out of the real folder
    #endif

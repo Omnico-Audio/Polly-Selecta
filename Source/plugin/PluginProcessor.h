@@ -101,6 +101,7 @@ public:
     /** Loads a factory preset into the current pattern. -1 = the empty Init. */
     void loadPreset (int index);
     static juce::File userFolder();
+    inline static juce::File testFolder;              // the tests' own presets folder, so they never touch yours
     std::vector<UserPreset> userPresets() const;
     juce::String saveUserPreset (const juce::String& name, const juce::File& overwrite);   // returns an error, or nothing
     juce::String loadUserPreset (const juce::File&);
